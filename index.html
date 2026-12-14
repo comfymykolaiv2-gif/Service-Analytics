@@ -171,6 +171,7 @@ label.lbl{display:block;font-weight:500;margin-bottom:8px}
 .wk th,.wk td{padding:9px 4px;border-top:1px solid var(--line);text-align:right}
 .wk th{font-weight:500;color:var(--muted);font-size:12px;border-top:0}
 .wk td:first-child,.wk th:first-child{text-align:left}
+.wkd th{white-space:nowrap;vertical-align:bottom;line-height:1.2}.wkd th small,.wkd td small{display:block;font-size:11px;color:var(--muted);font-weight:400}.wkd td{vertical-align:middle;white-space:nowrap}.wkd td:first-child b{font-weight:600}
 .dyn-sum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
 .dyn-sum strong{font-size:30px;font-weight:900}
 
@@ -413,10 +414,10 @@ function mmDelta(p,g,l,dec){
  const M=p.dyn?.months,r=(M?.rows||[]).find(x=>x.g===g&&x.l===l);if(!r||!num(r.b)||!num(r.c))return '';
  const F=v=>new Intl.NumberFormat('uk-UA',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(v)+' %',d=r.c-r.b;
  const cls=Math.abs(d)<0.5*10**-dec?'flat':d>0?'up':'down';
- return `<span class="dlt ${cls}">${cls==='flat'?ARR.flat:d>0?ARR.up:ARR.down} ${esc(M.base)}: ${F(r.b)} → зараз ${F(r.c)}</span>`;
+ return `<span class="dlt ${cls}">${cls==='flat'?ARR.flat:d>0?ARR.up:ARR.down} минулий місяць: ${F(r.b)} → зараз ${F(r.c)}</span>`;
 }
 function cmpNote(p){
- const M=p.dyn?.months;return M?esc(`Порівняння з тими самими днями минулого місяця: ${M.base}.`):'';
+ const M=p.dyn?.months;return M?esc('Порівняння з тими самими днями минулого місяця.'):'';
 }
 function cmpNoteOld(p){
  const a=p.wk?`Частки й проникнення: ${p.wk.cl.replace(/^Т/,'т')} проти ${p.wk.bl.replace(/^Тиждень/,'тижня')}.`:'';
@@ -478,6 +479,7 @@ function today(m){
  const needTxt=sum.rem<=0?'План ІТ + ХС виконано.':m.closed?'не вистачило до плану ІТ + ХС за місяць.':num(sum.perShift)?`${ADM()?'потрібно продавцю':'треба продавати'} за зміну ІТ + ХС, щоб закрити план. Лишилось ${m.shiftsLeft} ${shiftWord(m.shiftsLeft)} по ${nf0.format(p.hours.shift||11)} год за табелем.`:'лишилось продати ІТ + ХС до плану.';
  const rk=p.rank||{},ph=p.perHour||{};
  return `
+ ${p.period?.end?`<p class="small" style="margin:0 0 8px">Дані по ${esc(String(p.period.end).replace(/\.(\d{2})(\d{2})$/,'.$2'))}</p>`:''}
  <div class="hero">
   <div class="row"><div><div class="k">План ІТ + ХС на ${esc(p.month||'місяць')}</div><div class="big">${num(sum.p)?nf0.format(Math.round(sum.p)):'—'}<small> %</small></div></div><span class="pill ${st}">${stTxt}</span></div>
   <div class="hbar" role="img" aria-label="Виконано ${pct(sum.p)}, темп ${pct(m.pace)}"><i style="width:${Math.min(100,sum.p||0)}%"></i>${num(m.pace)?`<b style="left:${Math.min(100,m.pace)}%"></b>`:''}</div>
@@ -558,7 +560,7 @@ function monthView(m,modes){
   body+=`<tr><td>${esc(r.l)}${team}</td><td>${fv(r.b,r)}</td><td><b>${fv(r.c,r)}</b>${mdelta(r.b,r.c,r.t,r.d)}</td></tr>`;
  }
  return head+`<div class="card">
-  <p class="small" style="margin-bottom:6px">Було: <b>${esc(M.base)}</b>. Стало: <b>${esc(M.cur)}</b>.</p>
+  <p class="small" style="margin-bottom:6px">Було: <b>минулий місяць</b>. Стало: <b>${esc(M.cur)}</b>.</p>
   ${M.scaled?'<p class="small" style="margin-bottom:6px">Оборот цього місяця показано як прогноз на весь місяць, бо за минулий місяць є лише повний звіт. Частки й проникнення без змін.</p>':''}
   <table class="wk mm"><thead><tr><th>Показник</th><th>Було</th><th>Стало</th></tr></thead><tbody>${body}</tbody></table>
   <p class="small" style="margin-top:8px">Для часток і проникнення показано, як було і як стало. Для обороту показано, на скільки відсотків він змінився.</p></div>`;
@@ -588,8 +590,8 @@ function dynamics(m){
   <svg id="chart" role="img" aria-label="${esc(x.l)} по тижнях"></svg>
   <div class="legend"><span><i style="background:var(--acc)"></i>${esc(WHOL())}</span>${x.team?'<span><i style="background:var(--faint)"></i>середнє команди</span>':''}${x.ref!=null?`<span><i style="background:var(--near)"></i>${x.refL}</span>`:''}</div>
  </div>
- <div class="card"><table class="wk"><thead><tr><th>Тиждень</th><th>${ADM()?esc(WHO()):'Ви'}</th>${x.qty?'<th>Техніки, шт.</th><th>З сервісом, шт.</th>':''}${x.team?'<th>Команда</th>':''}</tr></thead><tbody>
- ${rows.map(({w,i})=>`<tr><td>${esc(w)}</td><td><b>${x.inv?x.me[i]:fmtv(x.me[i],x.d)}</b></td>${x.qty?`<td>${num(x.qty[i])?x.qty[i]:'–'}</td><td>${num(x.qty[i])&&num(x.me[i])?Math.round(x.qty[i]*x.me[i]/100):'–'}</td>`:''}${x.team?`<td>${fmtv(x.team[i],x.d)}</td>`:''}</tr>`).join('')}
+ <div class="card"><table class="wk wkd"><thead><tr><th>Тиждень</th><th>${ADM()?esc(WHO().split(' ')[0]):'Ви'}<small>${x.u===' %'?'%':''}</small></th>${x.qty?'<th>Техніка<small>шт.</small></th><th>Сервіс<small>шт.</small></th>':''}${x.team?`<th>Команда<small>${x.u===' %'?'%':''}</small></th>`:''}</tr></thead><tbody>
+ ${rows.map(({w,i})=>{const mm=String(w).match(/^Тиждень (\d+) \((.+)\)$/);return `<tr><td>${mm?`<b>т. ${mm[1]}</b><small>${esc(mm[2])}</small>`:esc(w)}</td><td><b>${x.inv?x.me[i]:fmtv(x.me[i],x.d)}</b></td>${x.qty?`<td>${num(x.qty[i])?x.qty[i]:'–'}</td><td>${num(x.qty[i])&&num(x.me[i])?Math.round(x.qty[i]*x.me[i]/100):'–'}</td>`:''}${x.team?`<td>${fmtv(x.team[i],x.d)}</td>`:''}</tr>`}).join('')}
  </tbody></table>${n>6?'<p class="small" style="margin-top:8px">Останні 6 тижнів. Повна історія є на графіку.</p>':''}${!x.wk&&months.size>1?'<p class="small" style="margin-top:8px">Місце і сервіси за годину рахуються з 1-го числа місяця, тому на початку місяця значення рахуються заново.</p>':''}</div>`;
 }
 function drawChart(){
