@@ -370,7 +370,7 @@ function demoPayload(i){
   pri:pri.slice(0,3),ach,
   wk:{c:50,b:49,cl:'Тиждень 50 (07.12–13.12)',bl:'Тиждень 49 (30.11–06.12)',share:{it:[s.shPrev[0],share.it],hs:[s.shPrev[1],share.hs]},pen:Object.fromEntries(pens.filter(x=>num(x.v)&&num(x.prev)).map(x=>[x.k,[x.prev,x.v]]))},
   dyn:{pubs:pPace.map((v,j)=>({d:dd(day(j)),pace:v,rank:rank[j],serv:pServ[j],teamServ:DEMO_TEAM.weeks.serv[j]})),
-   weeks:pIt.map((v,j)=>({d:wk(j),it:v,hs:pHs[j],itTeam:DEMO_TEAM.weeks.it[j],hsTeam:DEMO_TEAM.weeks.hs[j],...Object.fromEntries(pens.flatMap(x=>num(x.v)?[['p_'+x.k,+Math.max(0,x.v+(j-pIt.length+1)*.6+(r()-.5)*4).toFixed(1)],['p_'+x.k+'T',+(x.hi*.85+(r()-.5)*3).toFixed(1)]]:[]))})),
+   weeks:pIt.map((v,j)=>({d:wk(j),it:v,hs:pHs[j],itTeam:DEMO_TEAM.weeks.it[j],hsTeam:DEMO_TEAM.weeks.hs[j],...Object.fromEntries(pens.flatMap(x=>num(x.v)?[['p_'+x.k,+Math.max(0,x.v+(j-pIt.length+1)*.6+(r()-.5)*4).toFixed(1)],['p_'+x.k+'T',+(x.hi*.85+(r()-.5)*3).toFixed(1)],['q_'+x.k,20+Math.round(r()*30)]]:[]))})),
    months:{cur:'грудень 2026, 1–13',base:'листопад 2026, 1–13',scaled:false,rows:[
     {g:'Частки',l:'Частка ІТ до ЧТ',t:'pct',d:2,b:+(share.it-(r()-.4)*.8).toFixed(2),c:share.it,tb:3.62,tc:3.81},
     {g:'Частки',l:'Частка ХС до БТ',t:'pct',d:2,b:+(share.hs-(r()-.4)*.3).toFixed(2),c:share.hs,tb:1.08,tc:1.12},
@@ -526,16 +526,16 @@ let dynKey=null,dynChosen=false,dynMode='week';
 function series(m){
  const p=m.p,dyn=p.dyn||{},pubs=dyn.pubs||[],weeks=dyn.weeks||[],g=p.goals||{it:4,hs:1.2},L=p.shareLabels||{};
  // Тижні називаємо за номером тижня в році (ISO: понеділок–неділя) і сортуємо за ним, з урахуванням зміни року.
- const pick=(arr,k,tk,wk)=>{const pts=arr.filter(x=>num(x[k])).map((x,i)=>{const full=x.f||x.e||(String(x.d).match(/(\d{2}\.\d{2}\.\d{4})$/)||[])[1]||null,end=dmyDay(full),W=end===null?null:isoWeek(wk?end-3:end);
+ const pick=(arr,k,tk,wk,qk)=>{const pts=arr.filter(x=>num(x[k])).map((x,i)=>{const full=x.f||x.e||(String(x.d).match(/(\d{2}\.\d{2}\.\d{4})$/)||[])[1]||null,end=dmyDay(full),W=end===null?null:isoWeek(wk?end-3:end);
    const name=!W?String(x.d):wk?`Тиждень ${W.w} (${dm(end-6)}–${dm(end)})`:`Тиждень ${W.w} (${dm(end)})`;
    return {x,i,full,W,name,key:W?W.y*100+W.w:null}}).sort((a,b)=>a.key!==null&&b.key!==null?a.key-b.key||a.i-b.i:a.i-b.i);
-  return{lab:pts.map(o=>o.name),ax:pts.map(o=>o.W?'т. '+o.W.w:String(o.x.d).slice(0,5)),wn:pts.map(o=>o.W?String(o.W.w):String(o.x.d)),full:pts.map(o=>o.full),me:pts.map(o=>o.x[k]),team:tk&&pts.some(o=>num(o.x[tk]))?pts.map(o=>num(o.x[tk])?o.x[tk]:null):null}};
+  return{lab:pts.map(o=>o.name),ax:pts.map(o=>o.W?'т. '+o.W.w:String(o.x.d).slice(0,5)),wn:pts.map(o=>o.W?String(o.W.w):String(o.x.d)),full:pts.map(o=>o.full),me:pts.map(o=>o.x[k]),team:tk&&pts.some(o=>num(o.x[tk]))?pts.map(o=>num(o.x[tk])?o.x[tk]:null):null,qty:qk&&pts.some(o=>num(o.x[qk]))?pts.map(o=>num(o.x[qk])?o.x[qk]:null):null}};
  return{
   it:{l:L.it||'Частка ІТ до ЧТ',u:' %',d:2,ref:g.it,refL:'ціль',wk:true,...pick(weeks,'it','itTeam',true)},
   hs:{l:L.hs||'Частка ХС до БТ',u:' %',d:2,ref:g.hs,refL:'ціль',wk:true,...pick(weeks,'hs','hsTeam',true)},
   serv:{l:'Сервіси за годину',u:' грн/год',d:0,...pick(pubs,'serv','teamServ')},
   rank:{l:'Місце в рейтингу',u:'',d:0,inv:true,of:p.rank?.of||14,...pick(pubs,'rank')},
-  ...Object.fromEntries((p.pen||[]).map(x=>['pen_'+x.k,{l:'Проникнення: '+x.l,c:x.l,u:' %',d:1,ref:x.hi,refL:'ціль',wk:true,pen:true,...pick(weeks,'p_'+x.k,'p_'+x.k+'T',true)}]))
+  ...Object.fromEntries((p.pen||[]).map(x=>['pen_'+x.k,{l:'Проникнення: '+x.l,c:x.l,u:' %',d:1,ref:x.hi,refL:'ціль',wk:true,pen:true,...pick(weeks,'p_'+x.k,'p_'+x.k+'T',true,'q_'+x.k)}]))
  };
 }
 function fmtv(v,d,u){return num(v)?new Intl.NumberFormat('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v)+(u||''):'—'}
@@ -586,12 +586,12 @@ function dynamics(m){
  return `
  <div class="sec-h"><h2>Динаміка за ${n} ${n<5?'тижні':'тижнів'}</h2><span>${src}</span></div>${modes}${chips}
  <div class="card">
-  <div class="dyn-sum"><strong>${x.inv?`${last} із ${x.of}`:fmtv(last,x.d,x.u)}</strong>${delta(last,prev,x.inv?placeWord(last-prev):x.u===' %'?' PT':x.u,x.d,!!x.inv,since)}</div>
+  <div class="dyn-sum"><strong>${x.inv?`${last} із ${x.of}`:fmtv(last,x.d,x.u)}</strong>${delta(last,prev,x.inv?placeWord(last-prev):x.u===' %'?' PT':x.u,x.d,!!x.inv,since)}</div>${x.qty&&num(x.qty[n-1])?`<p class="small" style="margin:4px 0 0">За тиждень ${ADM()?'продано':'ви продали'} ${x.qty[n-1]} шт. техніки, з них із сервісом ${Math.round(x.qty[n-1]*last/100)} шт.</p>`:''}
   <svg id="chart" role="img" aria-label="${esc(x.l)} по тижнях"></svg>
   <div class="legend"><span><i style="background:var(--acc)"></i>${esc(WHOL())}</span>${x.team?'<span><i style="background:var(--faint)"></i>середнє команди</span>':''}${x.ref!=null?`<span><i style="background:var(--near)"></i>${x.refL}</span>`:''}</div>
  </div>
- <div class="card"><table class="wk"><thead><tr><th>Тиждень</th><th>${ADM()?esc(WHO()):'Ви'}</th>${x.team?'<th>Команда</th>':''}</tr></thead><tbody>
- ${rows.map(({w,i})=>`<tr><td>${esc(w)}</td><td><b>${x.inv?x.me[i]:fmtv(x.me[i],x.d)}</b></td>${x.team?`<td>${fmtv(x.team[i],x.d)}</td>`:''}</tr>`).join('')}
+ <div class="card"><table class="wk"><thead><tr><th>Тиждень</th><th>${ADM()?esc(WHO()):'Ви'}</th>${x.qty?'<th>Техніки, шт.</th><th>З сервісом, шт.</th>':''}${x.team?'<th>Команда</th>':''}</tr></thead><tbody>
+ ${rows.map(({w,i})=>`<tr><td>${esc(w)}</td><td><b>${x.inv?x.me[i]:fmtv(x.me[i],x.d)}</b></td>${x.qty?`<td>${num(x.qty[i])?x.qty[i]:'–'}</td><td>${num(x.qty[i])&&num(x.me[i])?Math.round(x.qty[i]*x.me[i]/100):'–'}</td>`:''}${x.team?`<td>${fmtv(x.team[i],x.d)}</td>`:''}</tr>`).join('')}
  </tbody></table>${n>6?'<p class="small" style="margin-top:8px">Останні 6 тижнів. Повна історія є на графіку.</p>':''}${!x.wk&&months.size>1?'<p class="small" style="margin-top:8px">Місце і сервіси за годину рахуються з 1-го числа місяця, тому на початку місяця значення рахуються заново.</p>':''}</div>`;
 }
 function drawChart(){
