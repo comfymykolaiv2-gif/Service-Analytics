@@ -718,7 +718,7 @@ $('adminPick').addEventListener('change',e=>{if(!admin)return;const x=admin.sell
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
 document.addEventListener('click',e=>{
  const md=e.target.closest('.chips button[data-mode]');if(md){dynMode=md.dataset.mode;render();return}
- const c=e.target.closest('.chips button[data-k]');if(c){dynKey=c.dataset.k;dynChosen=true;render();return}
+ const c=e.target.closest('.chips button[data-k]');if(c){const sx=c.parentElement.scrollLeft,sy=window.scrollY;dynKey=c.dataset.k;dynChosen=true;render();const g=document.querySelector('.chips[aria-label="Показник"]');if(g)g.scrollLeft=sx;window.scrollTo(0,sy);return}
  if(e.target.closest('#logout'))logout();
 });
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(cur&&VIEWS[h]&&h!==view)go(h,false)});
