@@ -743,8 +743,13 @@ window.__mp={openCode,refresh,get cur(){return cur},get admin(){return admin},BA
 
 /* ---------- старт ---------- */
 const saved=normCode(store.get());
-if(saved.length===CODE_LEN){$('code').value=fmtCode(saved);openCode(saved,{quiet:false})}
-else $('login').classList.remove('hidden');
+// Поки відкриваємо збережений код, показуємо вхід із «Відкриваю…», а не порожній екран.
+$('login').classList.remove('hidden');
+window.addEventListener('error',e=>{if($('app').classList.contains('hidden')){$('login').classList.remove('hidden');setBusy(false);$('err').textContent='Не вдалося відкрити дані. Введіть код ще раз або спробуйте пізніше.'}});
+window.addEventListener('unhandledrejection',()=>{if($('app').classList.contains('hidden')){$('login').classList.remove('hidden');setBusy(false);$('err').textContent='Не вдалося відкрити дані. Введіть код ще раз або спробуйте пізніше.'}});
+if(saved.length===CODE_LEN){$('code').value=fmtCode(saved);
+ const slow=setTimeout(()=>{if($('app').classList.contains('hidden')){setBusy(false);$('err').textContent='Дані відкриваються довше, ніж зазвичай. Перевірте зв’язок і натисніть «Увійти».'}},25000);
+ openCode(saved,{quiet:false}).catch(()=>{setBusy(false);$('login').classList.remove('hidden');$('err').textContent=MSG.network}).finally(()=>clearTimeout(slow))}
 }
 </script>
 </body>
