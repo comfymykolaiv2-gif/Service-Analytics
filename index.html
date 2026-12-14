@@ -575,7 +575,7 @@ function dynamics(m){
  const fa=x.full[n-2],fb=x.full[n-1];
  const since=x.wk?(fa&&fb?(dmyDay(fb)-dmyDay(fa)===7?'за тиждень':'проти тижня '+x.wn[n-2]):'проти тижня '+x.wn[n-2]):(fa&&fb?sinceWords(fa,fb):'з '+x.lab[n-2]);
  const months=new Set(x.full.filter(Boolean).map(f=>f.slice(3)));
- const chips=`<div class="chips" role="group" aria-label="Показник">${Object.entries(S).map(([k,v],i,a)=>(v.pen&&!a[i-1][1].pen?'<span class="small" style="flex-basis:100%;margin-top:4px">Проникнення</span>':'')+`<button data-k="${k}" aria-pressed="${k===dynKey}">${esc(v.c||v.l)}</button>`).join('')}</div>`;
+ const chips=`<div class="chips" role="group" aria-label="Показник">${Object.entries(S).map(([k,v],i,a)=>(v.pen&&!a[i-1][1].pen?'<span class="small" style="flex:none;align-self:center;white-space:nowrap;padding:0 2px 0 6px;font-weight:600">Проникнення:</span>':'')+`<button data-k="${k}" aria-pressed="${k===dynKey}">${esc(v.c||v.l)}</button>`).join('')}</div>`;
  const fromReports=dynKey==='it'||dynKey==='hs'||String(dynKey).startsWith('pen_'),src=fromReports?'щотижневі звіти':ADM()?'ваші публікації':'публікації керівника';
  const need=n?(fromReports?'Графік з’явиться, коли в історії буде хоча б два тижневі звіти.':(ADM()?'Цей показник записується щотижня, коли ви публікуєте дані.':'Цей показник записується щотижня, коли керівник публікує дані.')+' Зараз є лише '+x.lab[n-1].replace(/^Т/,'т')+', графік з’явиться після публікації наступного тижня.'):(fromReports?'Тижневих звітів з цим показником ще немає.':'Значення з’явиться після першої публікації.');
  if(n<2)return `
