@@ -533,8 +533,6 @@ function series(m){
  return{
   it:{l:L.it||'Частка ІТ до ЧТ',u:' %',d:2,ref:g.it,refL:'ціль',wk:true,...pick(weeks,'it','itTeam',true)},
   hs:{l:L.hs||'Частка ХС до БТ',u:' %',d:2,ref:g.hs,refL:'ціль',wk:true,...pick(weeks,'hs','hsTeam',true)},
-  serv:{l:'Сервіси за годину',u:' грн/год',d:0,...pick(pubs,'serv','teamServ')},
-  rank:{l:'Місце в рейтингу',u:'',d:0,inv:true,of:p.rank?.of||14,...pick(pubs,'rank')},
   ...Object.fromEntries((p.pen||[]).map(x=>['pen_'+x.k,{l:'Проникнення: '+x.l,c:x.l,u:' %',d:1,ref:x.hi,refL:'ціль',wk:true,pen:true,...pick(weeks,'p_'+x.k,'p_'+x.k+'T',true,'q_'+x.k)}]))
  };
 }
@@ -570,7 +568,7 @@ function dynamics(m){
  if(dynMode==='month')return monthView(m,modes);
  const S=series(m);
  // Спершу показуємо показник, для якого вже є графік: темп накопичується з публікаціями, частки є з тижневих звітів.
- if(!dynKey||!S[dynKey]||(!dynChosen&&S[dynKey].me.length<2))dynKey=['it','hs','serv','rank'].find(k=>S[k].me.length>=2)||'it';
+ if(!dynKey||!S[dynKey]||(!dynChosen&&S[dynKey].me.length<2))dynKey=['it','hs'].find(k=>S[k].me.length>=2)||'it';
  const x=S[dynKey], n=x.me.length, last=x.me[n-1], prev=x.me[n-2];
  const fa=x.full[n-2],fb=x.full[n-1];
  const since=x.wk?(fa&&fb?(dmyDay(fb)-dmyDay(fa)===7?'за тиждень':'проти тижня '+x.wn[n-2]):'проти тижня '+x.wn[n-2]):(fa&&fb?sinceWords(fa,fb):'з '+x.lab[n-2]);
