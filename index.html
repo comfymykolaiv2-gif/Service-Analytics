@@ -165,6 +165,7 @@ label.lbl{display:block;font-weight:500;margin-bottom:8px}
 .chips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 #chart{width:100%;height:230px;display:block}
 #chart text{font-size:11px;fill:var(--muted);font-family:Roboto,Arial,sans-serif}
+#chart .pv{font-size:10px;font-weight:600;fill:var(--ink)}
 #chart .lv{font-size:12px;font-weight:700;fill:var(--acc-d)}
 .wk{width:100%;border-collapse:collapse;font-size:14px}
 .wk th,.wk td{padding:9px 4px;border-top:1px solid var(--line);text-align:right}
@@ -186,6 +187,7 @@ label.lbl{display:block;font-weight:500;margin-bottom:8px}
 #toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 80px);z-index:50;max-width:420px;margin:0 auto;background:#1f2a24;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;text-align:center;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.pri .a.short{color:var(--st)}
 .pri .a small{display:block;font-size:11px;font-weight:500;color:var(--muted);text-align:right}
 .btn[disabled]{opacity:.65;cursor:progress}
 .btn.sec{background:transparent;color:var(--acc-d);border:2px solid var(--line);margin-top:10px}
@@ -339,7 +341,7 @@ function demoPayload(i){
  if(share.it<4)pri.push({st:share.it<3.6?'bad':'near',t:'Частка ІТ-сервісів',d:`Факт ${pct(share.it,2)} · Ціль 4 %`,a:Math.round(.04*s.ct-s.it[1]),an:'бракує до цілі'});
  if(share.hs<1.2)pri.push({st:share.hs<1.08?'bad':'near',t:'Частка Хеппі-сервісу',d:`Факт ${pct(share.hs,2)} · Ціль 1,2 %`,a:Math.round(.012*s.bt-s.hs[1]),an:'бракує до цілі'});
  for(const p of pens)if(p.v<p.lo){const u=Math.ceil((p.hi-p.v)/100*p.qty);pri.push({st:'bad',t:p.l,d:`Факт ${pct(p.v,1)} · Ціль ${pct(p.hi)} · ще ${u} продажів із сервісом`,a:u*(p.grp==='it'?1450:900),an:'потенціал, оцінка'})}
- for(const [k,l] of [['it','ІТ-сервіси'],['hs','Хеппі-сервіс']]){const x=s[k],pp=x[1]/x[0]*100;if(pp<pace)pri.push({st:pp<pace-5?'bad':'near',t:l,d:`Виконано ${pct(pp)} · Очікувалося ${pct(pace)}`,a:x[0]-x[1],an:'до плану місяця'})}
+ for(const [k,l] of [['it','ІТ-сервіси'],['hs','Хеппі-сервіс']]){const x=s[k],pp=x[1]/x[0]*100;if(pp<pace)pri.push({st:pp<pace-5?'bad':'near',t:l,d:`Виконано ${pct(pp)} · Очікувалося ${pct(pace)}`,a:Math.round(x[0]*pace/100-x[1]),an:'бракує до темпу'})}
  const sev={bad:0,near:1};pri.sort((a,b)=>sev[a.st]-sev[b.st]||b.a-a.a);
  const ach=[];
  if(s.it[1]/s.it[0]*100>=pace)ach.push('Темп ІТ витримано');
@@ -368,7 +370,7 @@ function demoPayload(i){
   pri:pri.slice(0,3),ach,
   wk:{c:50,b:49,cl:'Тиждень 50 (07.12–13.12)',bl:'Тиждень 49 (30.11–06.12)',share:{it:[s.shPrev[0],share.it],hs:[s.shPrev[1],share.hs]},pen:Object.fromEntries(pens.filter(x=>num(x.v)&&num(x.prev)).map(x=>[x.k,[x.prev,x.v]]))},
   dyn:{pubs:pPace.map((v,j)=>({d:dd(day(j)),pace:v,rank:rank[j],serv:pServ[j],teamServ:DEMO_TEAM.weeks.serv[j]})),
-   weeks:pIt.map((v,j)=>({d:wk(j),it:v,hs:pHs[j],itTeam:DEMO_TEAM.weeks.it[j],hsTeam:DEMO_TEAM.weeks.hs[j]})),
+   weeks:pIt.map((v,j)=>({d:wk(j),it:v,hs:pHs[j],itTeam:DEMO_TEAM.weeks.it[j],hsTeam:DEMO_TEAM.weeks.hs[j],...Object.fromEntries(pens.flatMap(x=>num(x.v)?[['p_'+x.k,+Math.max(0,x.v+(j-pIt.length+1)*.6+(r()-.5)*4).toFixed(1)],['p_'+x.k+'T',+(x.hi*.85+(r()-.5)*3).toFixed(1)]]:[]))})),
    months:{cur:'грудень 2026, 1–13',base:'листопад 2026, 1–13',scaled:false,rows:[
     {g:'Частки',l:'Частка ІТ до ЧТ',t:'pct',d:2,b:+(share.it-(r()-.4)*.8).toFixed(2),c:share.it,tb:3.62,tc:3.81},
     {g:'Частки',l:'Частка ХС до БТ',t:'pct',d:2,b:+(share.hs-(r()-.4)*.3).toFixed(2),c:share.hs,tb:1.08,tc:1.12},
@@ -402,9 +404,21 @@ function sinceWords(from,to){
 // Частки й проникнення: тиждень до тижня з тижневих звітів керівника, напр. «тиждень 50 проти 49».
 function wkDelta(p,pair,dec){
  const w=p.wk;if(!w||!Array.isArray(pair))return '';
- return delta(pair[1],pair[0],' в.п.',dec,false,`за тиждень ${w.c} проти ${w.b}`);
+ if(pair[2]===0)return `<span class="dlt flat">тиждень ${w.b}: продажів не було</span>`;
+ const few=(num(pair[2])&&pair[2]<=5)||(num(pair[3])&&pair[3]<=5);
+ return delta(pair[1],pair[0],' PT',dec,false,`за тиждень ${w.c} проти ${w.b}${few?' · мало продажів':''}`);
+}
+// «Огляд» показує місяць з 1-го числа, тож порівнюємо з тими самими днями минулого місяця.
+function mmDelta(p,g,l,dec){
+ const M=p.dyn?.months,r=(M?.rows||[]).find(x=>x.g===g&&x.l===l);if(!r||!num(r.b)||!num(r.c))return '';
+ const F=v=>new Intl.NumberFormat('uk-UA',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(v)+' %',d=r.c-r.b;
+ const cls=Math.abs(d)<0.5*10**-dec?'flat':d>0?'up':'down';
+ return `<span class="dlt ${cls}">${cls==='flat'?ARR.flat:d>0?ARR.up:ARR.down} ${esc(M.base)}: ${F(r.b)} → зараз ${F(r.c)}</span>`;
 }
 function cmpNote(p){
+ const M=p.dyn?.months;return M?esc(`Порівняння з тими самими днями минулого місяця: ${M.base}.`):'';
+}
+function cmpNoteOld(p){
  const a=p.wk?`Частки й проникнення: ${p.wk.cl.replace(/^Т/,'т')} проти ${p.wk.bl.replace(/^Тиждень/,'тижня')}.`:'';
  const b=p.cmpDate?`Темп, місце і продажі за годину: проти даних на ${esc(short(p.cmpDate))}.`:'';
  return esc(a)+(a&&b?' ':'')+b;
@@ -413,10 +427,13 @@ function delta(cur,prev,unit,dec=1,lowerBetter=false,since=SINCE){
  if(!num(cur)||!num(prev))return '';
  const d=cur-prev; if(Math.abs(d)<(dec?0.5*10**-dec:0.5))return `<span class="dlt flat">${ARR.flat} без змін ${since}</span>`;
  const good=lowerBetter?d<0:d>0, cls=good?'up':'down';
- const n=new Intl.NumberFormat('uk-UA',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(Math.abs(d));
+ const n=new Intl.NumberFormat('uk-UA',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(Math.abs(d));if(String(unit).includes(' PT')){const F=v=>new Intl.NumberFormat('uk-UA',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(v)+' %',ex=String(unit).replace(' PT','').trim();
+  return `<span class="dlt ${cls}">${d>0?ARR.up:ARR.down} ${ex?ex+': ':''}було ${F(prev)} → стало ${F(cur)} ${since}</span>`}
  if(lowerBetter)return `<span class="dlt ${cls}">${good?ARR.up:ARR.down} ${good?'вище':'нижче'} на ${n}${unit} ${since}</span>`;
  return `<span class="dlt ${cls}">${d>0?ARR.up:ARR.down} ${d>0?'+':'−'}${n}${unit} ${since}</span>`;
 }
+const SHORT=new Set(['бракує до цілі','бракує до темпу','недовиконання','до плану місяця']);
+const ptWord=(v,dec)=>{if(dec>0)return ' пункта';const r=Math.round(Math.abs(v));const a=r%10,b=r%100;return a===1&&b!==11?' пункт':a>=2&&a<=4&&(b<12||b>14)?' пункти':' пунктів'};
 const placeWord=d=>{d=Math.abs(d);const a=d%10,b=d%100;return a===1&&b!==11?' місце':a>=2&&a<=4&&(b<12||b>14)?' місця':' місць'};
 const shiftWord=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'зміна':a>=2&&a<=4&&(b<12||b>14)?'зміни':'змін'};
 const check='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l4 4 10-10"/></svg>';
@@ -449,14 +466,14 @@ function planRow(x,m){
   <div class="r1"><b>${esc(x.label)}</b><span class="pct">${pct(x.p)}</span></div>
   <div class="bar" role="img" aria-label="Виконано ${pct(x.p)}, темп ${pct(m.pace)}"><i style="width:${w}%"></i>${num(m.pace)?`<b style="left:${mark}%"></b>`:''}</div>
   <div class="r3"><span>${money(x.fact)} із <strong>${money(x.plan)}</strong></span><span class="tone">${num(x.r)?'Темп '+pct(x.r):'Темп невідомий'}</span></div>
-  <div class="r3"><span>${m.closed||!num(x.perShift)?'Залишок':'За зміну до кінця місяця'}: <strong>${need}</strong></span>${delta(x.r,x.prevRatio,' в.п.',0)}</div>
+  <div class="r3"><span>${m.closed||!num(x.perShift)?'Залишок':'За зміну до кінця місяця'}: <strong>${need}</strong></span></div>
  </div>`;
 }
 function today(m){
  const p=m.p, sum=m.sum, st=tone(sum.r), g=p.goals||{it:4,hs:1.2}, L=p.shareLabels||{it:'Частка ІТ до ЧТ',hs:'Частка ХС до БТ'};
  const stTxt=(ADM()?{ok:'Випереджає темп',near:'Трохи нижче темпу',bad:'Відстає від темпу',none:'Темп невідомий'}:{ok:'Випереджаєте темп',near:'Трохи нижче темпу',bad:'Відстаєте від темпу',none:'Темп невідомий'})[st];
  const share=(lab,o,goal,dec)=>{const v=o?.v,t=!num(v)?'none':v>=goal?'ok':v>=goal*.9?'near':'bad';
-  return `<div class="card tile st-${t}"><span class="lab">${esc(lab)}</span><span class="val">${pct(v,2)}</span><span class="small">Ціль ${pct(goal,dec)}</span>${wkDelta(p,p.wk?.share?.[o===p.share?.it?'it':'hs'],2)||delta(v,o?.prev,' в.п.',2)}</div>`};
+  return `<div class="card tile st-${t}"><span class="lab">${esc(lab)}</span><span class="val">${pct(v,2)}</span><span class="small">Ціль ${pct(goal,dec)}</span>${mmDelta(p,'Частки',o===p.share?.it?'Частка ІТ до ЧТ':'Частка ХС до БТ',2)}</div>`};
  const needBig=!num(sum.rem)?'—':sum.rem<=0?'Виконано':m.closed?money(sum.rem):num(sum.perShift)?money(sum.perShift):money(sum.rem);
  const needTxt=sum.rem<=0?'План ІТ + ХС виконано.':m.closed?'не вистачило до плану ІТ + ХС за місяць.':num(sum.perShift)?`${ADM()?'потрібно продавцю':'треба продавати'} за зміну ІТ + ХС, щоб закрити план. Лишилось ${m.shiftsLeft} ${shiftWord(m.shiftsLeft)} по ${nf0.format(p.hours.shift||11)} год за табелем.`:'лишилось продати ІТ + ХС до плану.';
  const rk=p.rank||{},ph=p.perHour||{};
@@ -465,7 +482,7 @@ function today(m){
   <div class="row"><div><div class="k">План ІТ + ХС на ${esc(p.month||'місяць')}</div><div class="big">${num(sum.p)?nf0.format(Math.round(sum.p)):'—'}<small> %</small></div></div><span class="pill ${st}">${stTxt}</span></div>
   <div class="hbar" role="img" aria-label="Виконано ${pct(sum.p)}, темп ${pct(m.pace)}"><i style="width:${Math.min(100,sum.p||0)}%"></i>${num(m.pace)?`<b style="left:${Math.min(100,m.pace)}%"></b>`:''}</div>
   <div class="meta">${money(sum.fact)} із ${money(sum.plan)}${num(m.pace)?` · жовта риска показує темп: ${pct(m.pace)} ${ADM()?'планових годин продавця':'ваших планових годин'} відпрацьовано`:' · години за табелем ще не надійшли'}</div>
-  <div class="need"><strong>${needBig}</strong><span style="text-align:right;align-self:center">${delta(sum.r,sum.prevRatio,' в.п. темпу',0)}</span><span>${needTxt}</span></div>
+  <div class="need"><strong>${needBig}</strong><span style="text-align:right;align-self:center"></span><span>${needTxt}</span></div>
  </div>
  ${p.part&&num(p.hours?.plan)?`<p class="card small">${ADM()?`Цього місяця в продавця неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з годин продавця за табелем.`:`Цього місяця у вас неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з ваших годин.`}</p>`:''}
 
@@ -475,7 +492,7 @@ function today(m){
  </div>
 
  <div class="sec-h"><h2>Що підтягнути</h2><span>найважливіше зараз</span></div>
- ${m.pri.length?`<ol class="pri">${m.pri.map((x,i)=>`<li class="st-${esc(x.st)}"><span class="no">${i+1}</span><span class="t">${esc(x.t)}</span><span class="a">${num(x.a)?'+'+money(x.a)+(x.an?`<small>${esc(x.an)}</small>`:''):''}</span><span class="d">${esc(x.d)}</span></li>`).join('')}</ol>`:(ADM()?'<p class="card">Усі показники на цілі.</p>':'<p class="card">Усі показники на цілі. Так тримати.</p>')}
+ ${m.pri.length?`<ol class="pri">${m.pri.map((x,i)=>`<li class="st-${esc(x.st)}"><span class="no">${i+1}</span><span class="t">${esc(x.t)}</span><span class="a${SHORT.has(x.an)?' short':''}">${num(x.a)?(SHORT.has(x.an)?(x.an==='бракує до темпу'?'≈ ':''):'+')+money(x.a)+(x.an?`<small>${esc(x.an)}</small>`:''):''}</span><span class="d">${esc(x.d)}</span></li>`).join('')}</ol>`:(ADM()?'<p class="card">Усі показники на цілі.</p>':'<p class="card">Усі показники на цілі. Так тримати.</p>')}
 
  <div class="sec-h"><h2>Частки</h2></div>
  <div class="two">${share(L.it,p.share?.it,g.it,0)}${share(L.hs,p.share?.hs,g.hs,1)}</div>
@@ -484,19 +501,19 @@ function today(m){
  <div class="card">${m.pens.map(x=>{const max=Math.max(x.hi*1.4,(x.v||0)*1.05),sc=v=>Math.min(100,v/max*100);
   return `<div class="pen st-${x.st}"><span class="n">${esc(x.l)}</span><span class="v tone">${pct(x.v,1)}</span>
   <div class="bar" role="img" aria-label="${esc(x.l)}: ${pct(x.v,1)}, мінімум ${pct(x.lo)}, ціль ${pct(x.hi)}"><i style="width:${sc(x.v||0)}%"></i><b class="min" style="left:${sc(x.lo)}%"></b><b class="tgt" style="left:${sc(x.hi)}%"></b></div>
-  <div class="s"><span>Мінімум ${pct(x.lo)} · ціль ${pct(x.hi)}</span>${wkDelta(p,p.wk?.pen?.[x.k],1)||delta(x.v,x.prev,' в.п.',1)}</div></div>`}).join('')}</div>
+  <div class="s"><span>Мінімум ${pct(x.lo)} · ціль ${pct(x.hi)}</span>${mmDelta(p,'Проникнення',x.l,1)}</div></div>`}).join('')}</div>
 
  <div class="sec-h"><h2>Місце і продуктивність</h2></div>
  <div class="card">
   <div class="rank"><div class="place"><b>${num(rk.place)?rk.place:'—'}</b><span>${num(rk.of)?'із '+rk.of:''}</span></div>
    <b style="font-size:18px">${ADM()?'Місце продавця в рейтингу магазину':'Ваше місце в рейтингу магазину'}</b>
-   ${num(rk.place)&&num(rk.prev)?delta(rk.place,rk.prev,placeWord(rk.place-rk.prev),0,true).replace(/<\/span>$/,` (було ${rk.prev})</span>`):num(rk.place)?'':'<span class="small">Місце порахується, коли надійде табель.</span>'}
+   ${num(rk.place)?'':'<span class="small">Місце порахується, коли надійде табель.</span>'}
    <span class="small">Рахується за тими ж вагами, що й рейтинг магазину.${ADM()?'':' Імен інших продавців тут немає.'}</span></div>
   ${[['Сервіси за годину',ph.serv,ph.teamServ,ph.prevServ],['Товари за годину',ph.goods,ph.teamGoods,ph.prevGoods]].filter(([,me])=>num(me)).map(([l,me,tm,pv])=>{const mx=Math.max(me,num(tm)?tm:0)*1.1||1;
    return `<div class="cmp"><b style="font-size:15px">${l}, грн/год</b>
     <div class="ln me"><span>${ADM()?esc(WHO()):'Ви'}</span><div class="bar"><i style="width:${me/mx*100}%"></i></div><b>${nf0.format(Math.round(me))}</b></div>
     ${num(tm)?`<div class="ln team"><span>Середнє команди</span><div class="bar"><i style="width:${tm/mx*100}%"></i></div><b>${nf0.format(Math.round(tm))}</b></div>`:''}
-    ${delta(me,pv,' грн/год',0)}</div>`}).join('')}
+    </div>`}).join('')}
  </div>
 
  <div class="sec-h"><h2>Досягнення за період</h2><span>${m.ach.length}</span></div>
@@ -517,7 +534,8 @@ function series(m){
   it:{l:L.it||'Частка ІТ до ЧТ',u:' %',d:2,ref:g.it,refL:'ціль',wk:true,...pick(weeks,'it','itTeam',true)},
   hs:{l:L.hs||'Частка ХС до БТ',u:' %',d:2,ref:g.hs,refL:'ціль',wk:true,...pick(weeks,'hs','hsTeam',true)},
   serv:{l:'Сервіси за годину',u:' грн/год',d:0,...pick(pubs,'serv','teamServ')},
-  rank:{l:'Місце в рейтингу',u:'',d:0,inv:true,of:p.rank?.of||14,...pick(pubs,'rank')}
+  rank:{l:'Місце в рейтингу',u:'',d:0,inv:true,of:p.rank?.of||14,...pick(pubs,'rank')},
+  ...Object.fromEntries((p.pen||[]).map(x=>['pen_'+x.k,{l:'Проникнення: '+x.l,c:x.l,u:' %',d:1,ref:x.hi,refL:'ціль',wk:true,pen:true,...pick(weeks,'p_'+x.k,'p_'+x.k+'T',true)}]))
  };
 }
 function fmtv(v,d,u){return num(v)?new Intl.NumberFormat('uk-UA',{minimumFractionDigits:d,maximumFractionDigits:d}).format(v)+(u||''):'—'}
@@ -525,7 +543,7 @@ function fmtv(v,d,u){return num(v)?new Intl.NumberFormat('uk-UA',{minimumFractio
 function mdelta(b,c,t,dec){
  if(!num(b)||!num(c))return '';
  if(t==='pct'){const d=c-b;if(Math.abs(d)<0.5*10**-dec)return `<span class="dlt flat">${ARR.flat} без змін</span>`;
-  return `<span class="dlt ${d>0?'up':'down'}">${d>0?ARR.up:ARR.down} ${d>0?'+':'−'}${new Intl.NumberFormat('uk-UA',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(Math.abs(d))} в.п.</span>`}
+  return `<span class="dlt ${d>0?'up':'down'}">${d>0?ARR.up+' вище':ARR.down+' нижче'}</span>`}
  if(b<=0)return '';
  const r=(c-b)/b*100;if(Math.abs(r)<0.05)return `<span class="dlt flat">${ARR.flat} без змін</span>`;
  return `<span class="dlt ${r>0?'up':'down'}">${r>0?ARR.up:ARR.down} ${r>0?'+':'−'}${new Intl.NumberFormat('uk-UA',{minimumFractionDigits:1,maximumFractionDigits:1}).format(Math.abs(r))} %</span>`;
@@ -545,7 +563,7 @@ function monthView(m,modes){
   <p class="small" style="margin-bottom:6px">Було: <b>${esc(M.base)}</b>. Стало: <b>${esc(M.cur)}</b>.</p>
   ${M.scaled?'<p class="small" style="margin-bottom:6px">Оборот цього місяця показано як прогноз на весь місяць, бо за минулий місяць є лише повний звіт. Частки й проникнення без змін.</p>':''}
   <table class="wk mm"><thead><tr><th>Показник</th><th>Було</th><th>Стало</th></tr></thead><tbody>${body}</tbody></table>
-  <p class="small" style="margin-top:8px">Частки й проникнення змінюються у відсоткових пунктах (в.п.), оборот у відсотках.</p></div>`;
+  <p class="small" style="margin-top:8px">Для часток і проникнення показано, як було і як стало. Для обороту показано, на скільки відсотків він змінився.</p></div>`;
 }
 function dynamics(m){
  const modes=`<div class="chips" role="group" aria-label="Порівняння">${[['week','По тижнях'],['month','Місяць до місяця']].map(([k,l])=>`<button data-mode="${k}" aria-pressed="${k===dynMode}">${l}</button>`).join('')}</div>`;
@@ -557,8 +575,8 @@ function dynamics(m){
  const fa=x.full[n-2],fb=x.full[n-1];
  const since=x.wk?(fa&&fb?(dmyDay(fb)-dmyDay(fa)===7?'за тиждень':'проти тижня '+x.wn[n-2]):'проти тижня '+x.wn[n-2]):(fa&&fb?sinceWords(fa,fb):'з '+x.lab[n-2]);
  const months=new Set(x.full.filter(Boolean).map(f=>f.slice(3)));
- const chips=`<div class="chips" role="group" aria-label="Показник">${Object.entries(S).map(([k,v])=>`<button data-k="${k}" aria-pressed="${k===dynKey}">${esc(v.l)}</button>`).join('')}</div>`;
- const fromReports=dynKey==='it'||dynKey==='hs',src=fromReports?'щотижневі звіти':ADM()?'ваші публікації':'публікації керівника';
+ const chips=`<div class="chips" role="group" aria-label="Показник">${Object.entries(S).map(([k,v],i,a)=>(v.pen&&!a[i-1][1].pen?'<span class="small" style="flex-basis:100%;margin-top:4px">Проникнення</span>':'')+`<button data-k="${k}" aria-pressed="${k===dynKey}">${esc(v.c||v.l)}</button>`).join('')}</div>`;
+ const fromReports=dynKey==='it'||dynKey==='hs'||String(dynKey).startsWith('pen_'),src=fromReports?'щотижневі звіти':ADM()?'ваші публікації':'публікації керівника';
  const need=n?(fromReports?'Графік з’явиться, коли в історії буде хоча б два тижневі звіти.':(ADM()?'Цей показник записується щотижня, коли ви публікуєте дані.':'Цей показник записується щотижня, коли керівник публікує дані.')+' Зараз є лише '+x.lab[n-1].replace(/^Т/,'т')+', графік з’явиться після публікації наступного тижня.'):(fromReports?'Тижневих звітів з цим показником ще немає.':'Значення з’явиться після першої публікації.');
  if(n<2)return `
  <div class="sec-h"><h2>Динаміка</h2><span>${src}</span></div>${modes}${chips}
@@ -568,7 +586,7 @@ function dynamics(m){
  return `
  <div class="sec-h"><h2>Динаміка за ${n} ${n<5?'тижні':'тижнів'}</h2><span>${src}</span></div>${modes}${chips}
  <div class="card">
-  <div class="dyn-sum"><strong>${x.inv?`${last} із ${x.of}`:fmtv(last,x.d,x.u)}</strong>${delta(last,prev,x.inv?placeWord(last-prev):x.u===' %'?' в.п.':x.u,x.d,!!x.inv,since)}</div>
+  <div class="dyn-sum"><strong>${x.inv?`${last} із ${x.of}`:fmtv(last,x.d,x.u)}</strong>${delta(last,prev,x.inv?placeWord(last-prev):x.u===' %'?' PT':x.u,x.d,!!x.inv,since)}</div>
   <svg id="chart" role="img" aria-label="${esc(x.l)} по тижнях"></svg>
   <div class="legend"><span><i style="background:var(--acc)"></i>${esc(WHOL())}</span>${x.team?'<span><i style="background:var(--faint)"></i>середнє команди</span>':''}${x.ref!=null?`<span><i style="background:var(--near)"></i>${x.refL}</span>`:''}</div>
  </div>
@@ -580,7 +598,7 @@ function drawChart(){
  const svg=$('chart'); if(!svg||!cur)return;
  if(dynMode!=='week')return;
  const x=dynKey&&series(cur)[dynKey];if(!x)return;const n=x.me.length; if(n<2)return;
- const W=svg.clientWidth||340, H=230, pl=34, pr=40, pt=14, pb=26;
+ const W=svg.clientWidth||340, H=230, pl=34, pr=22, pt=26, pb=26;
  const all=[...x.me,...(x.team||[]).filter(num),...(x.ref!=null?[x.ref]:[])];
  let lo=Math.min(...all),hi=Math.max(...all);if(x.inv){lo=1;hi=Math.max(x.of,hi)}const pad=(hi-lo)*.12||1;if(!x.inv){lo-=pad;hi+=pad}
  const X=i=>pl+i*(W-pl-pr)/(n-1), Y=v=>x.inv?pt+(v-lo)/(hi-lo||1)*(H-pt-pb):pt+(hi-v)/(hi-lo)*(H-pt-pb);
@@ -592,7 +610,7 @@ function drawChart(){
  if(x.team)h+=`<path d="${path(x.team)}" fill="none" stroke="var(--faint)" stroke-width="2" stroke-dasharray="3 4"/>`;
  h+=`<path d="${path(x.me)}" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
  x.me.forEach((v,i)=>h+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===n-1?5:3}" fill="${i===n-1?'var(--acc)':'var(--card)'}" stroke="var(--acc)" stroke-width="2"/>`);
- h+=`<text class="lv" x="${X(n-1)+8}" y="${Y(x.me[n-1])+4}">${x.inv?x.me[n-1]:fmtv(x.me[n-1],x.d>0?1:0)}</text>`;
+ x.me.forEach((v,i)=>{if(!num(v))return;const yy=Y(v),below=x.inv?false:yy<pt+16;h+=`<text class="pv${i===n-1?' lv':''}" x="${X(i)}" y="${below?yy+16:yy-9}" text-anchor="middle">${x.inv?v:fmtv(v,x.d)}</text>`});
  const step=Math.max(1,Math.ceil((n-1)/3));
  for(let i=0;i<n;i+=step)h+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${esc(x.ax[i])}</text>`;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=h;
