@@ -195,6 +195,35 @@ label.lbl{display:block;font-weight:500;margin-bottom:8px}
 .wk.mm td{vertical-align:top}.wk.mm td:first-child{max-width:46%}.wk.mm .dlt{display:block;font-size:12px}
 .mm-team{display:block;font-size:12px;margin-top:2px}
 .top{flex-wrap:wrap}.admin-bar{flex-basis:100%;display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+details.tm{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+details.tm>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:12px 16px;min-height:54px;-webkit-tap-highlight-color:transparent}
+details.tm>summary::-webkit-details-marker{display:none}
+details.tm>summary::after{content:'';flex:none;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin:0 2px 4px 2px;transition:transform .15s}
+details.tm[open]>summary::after{transform:rotate(-135deg);margin:4px 2px 0 2px}
+.tm-t{flex:1;font-weight:700;font-size:16px;line-height:1.2}
+.tm-s{font-size:13px;color:var(--muted);text-align:right;line-height:1.25}
+.tm-s b{font-weight:700}.tm-s .c-ok{color:var(--ok)}.tm-s .c-near{color:var(--near)}.tm-s .c-bad{color:var(--bad)}
+.tm-b{padding:0 16px 16px;display:grid;gap:10px}
+.tm-big{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.tm-big strong{font-size:40px;line-height:1;font-weight:900;letter-spacing:-.02em}.tm-big strong small{font-size:18px}
+.tm-big .tag{font-size:13px;font-weight:700;border-radius:999px;padding:5px 10px;background:var(--st-soft,var(--line));color:var(--st,var(--ink))}
+.st-ok{--st-soft:var(--ok-soft)}.st-near{--st-soft:var(--near-soft)}.st-bad{--st-soft:var(--bad-soft)}
+.tm-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tm-tiles>div{border:1px solid var(--line);border-top:4px solid var(--st,var(--none));border-radius:12px;padding:10px;display:grid;gap:2px}
+.tm-tiles b{font-size:20px;line-height:1.15}.tm-tiles span{font-size:12px;color:var(--muted)}
+.wk td.c-ok{color:var(--ok)}.wk td.c-near{color:var(--near)}.wk td.c-bad{color:var(--bad)}
+.tm-tab{font-size:14px}.tm-tab th,.tm-tab td{padding:8px 3px}
+.tm-tab td small{display:block;font-size:11px;color:var(--muted);font-weight:400}
+.tm-tab tbody tr{cursor:pointer}.tm-tab tbody tr:active{background:var(--line)}
+.tm-tab tbody td:first-child{box-shadow:inset 4px 0 0 var(--st,var(--none));padding-left:10px;word-break:break-word}
+.tm-tab tfoot td{border-top:2px solid var(--line);font-weight:700}
+.tm-lag li{cursor:pointer}
+.tm-ch{list-style:none;margin:0;padding:0;display:grid}
+.tm-ch li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
+.tm-ch li:first-child{border-top:0}
+.tm-ch .v{font-weight:700;white-space:nowrap;text-align:right}.tm-ch .s{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.tm-h{font-size:14px;font-weight:700;margin-top:4px}
+.tm-seller{margin-top:14px;padding-top:14px;border-top:2px solid var(--line)}
 .admin-bar select{flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:15px;padding:0 10px}
 </style>
 </head>
@@ -217,6 +246,7 @@ label.lbl{display:block;font-weight:500;margin-bottom:8px}
  </form>
  <p class="demo hidden" id="demoNote"><b>Демо.</b> Адресу даних не задано, тому будь-який код із 10 знаків відкриває вигаданого продавця. Різні коди показують різні стани.</p>
  <button class="btn sec" type="button" id="demoBtn">Подивитися демо</button>
+ <button class="btn sec" type="button" id="demoAdminBtn">Демо керівника</button>
  <p class="small" style="margin-top:14px">Код дає керівник. Він складається з 10 літер і цифр.</p>
 </section>
 
@@ -331,8 +361,8 @@ const DEMO=[
 const PEN_META=[['phone','Смартфони і планшети',20,30,'it'],['pc','Ноутбуки і ПК',20,30,'it'],['tv','Телевізори Smart TV',20,30,'it'],
  ['vp','ВП техніка',6,10,'hs'],['dp','ДП техніка',7,13,'hs'],['audio','Аудіо-відео',5,9,'hs']];
 function rnd(seed){return()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646}}
-function demoPayload(i){
- const s=DEMO[i],pace=s.hours.done/s.hours.plan*100,r=rnd(7+i*101),n=10;
+function demoPayload(i,src){
+ const s=src||DEMO[i],pace=s.hours.done/s.hours.plan*100,r=rnd(7+i*101),n=10;
  const share={it:+(s.it[1]/s.ct*100).toFixed(2),hs:+(s.hs[1]/s.bt*100).toFixed(2)};
  const serv=(s.it[1]+s.hs[1]+s.care[1])/s.hours.done,goods=(s.ct+s.bt)/s.hours.done;
  const pens=PEN_META.map(([k,l,lo,hi,grp])=>{const[v,prev,qty]=s.pen[k];return{k,l,grp,lo,hi,v,prev,qty}});
@@ -376,6 +406,20 @@ function demoPayload(i){
     {g:'Оборот',l:'Оборот ІТ',t:'money',d:0,b:Math.round(s.it[1]*(.85+r()*.3)),c:s.it[1],tb:null,tc:null},
     {g:'Оборот',l:'Оборот ХС + Care',t:'money',d:0,b:Math.round((s.hs[1]+s.care[1])*(.85+r()*.3)),c:s.hs[1]+s.care[1],tb:null,tc:null},
     ...pens.map(x=>({g:'Проникнення',l:x.l,t:'pct',d:1,b:num(x.v)?+(x.v-(r()-.45)*6).toFixed(1):null,c:x.v,tb:null,tc:null}))]}}};
+}
+// Демо керівника: вигадана команда з 9 продавців на основі трьох демо-профілів.
+function demoAdmin(){
+ const names=['Ірина К.','Максим Д.','Олег С.','Анна Л.','Богдан Р.','Віталій Г.','Дарина М.','Сергій П.','Юлія Т.'];
+ const f=[[1,1,1],[1,1,1],[1,1,1],[1.18,1.08,1.1],[.82,.9,.95],[.9,1.05,1.2],[1.05,.86,1],[.7,.78,.9],[1.1,1.12,1.04]];
+ const sellers=names.map((n,k)=>{const b=DEMO[k%3],[a,c,e]=f[k];
+  const s={...b,name:n,it:[b.it[0],Math.round(b.it[1]*a),b.it[2]+Math.round((a-1)*40)],hs:[b.hs[0],Math.round(b.hs[1]*c),b.hs[2]+Math.round((c-1)*40)],care:[b.care[0],Math.round(b.care[1]*e),b.care[2]],
+   shPrev:[+(b.shPrev[0]*(2-a)*1.02).toFixed(2),+(b.shPrev[1]*(2-c)*1.01).toFixed(2)]};
+  return {n,p:demoPayload(0,s)}});
+ // місце в рейтингу: за темпом ІТ + ХС зараз і на дату порівняння
+ const r=x=>x.p.plan.it.fact/x.p.plan.it.plan*.5+x.p.plan.hs.fact/x.p.plan.hs.plan*.5;
+ [...sellers].sort((a,b)=>r(b)/(b.p.hours.done/b.p.hours.plan)-r(a)/(a.p.hours.done/a.p.hours.plan)).forEach((x,k)=>{x.p.rank={...x.p.rank,place:k+1,of:sellers.length}});
+ [...sellers].sort((a,b)=>b.p.sumPrev-a.p.sumPrev).forEach((x,k)=>{x.p.rank.prev=k+1});
+ return {kind:'comfy-moi-pokaznyky-admin',v:1,demo:true,store:'Миколаїв-2',updatedAt:'2026-12-14T07:30:00.000Z',period:sellers[0].p.period,sellers:sellers.sort((a,b)=>a.n.localeCompare(b.n,'uk'))};
 }
 function pickDemo(code){let h=0;for(const c of normCode(code))h=(h*31+c.charCodeAt(0))>>>0;return h%DEMO.length}
 
@@ -454,6 +498,9 @@ function planRow(x,m){
  </div>`;
 }
 function today(m){
+ return (ADM()?teamView():'')+todaySeller(m);
+}
+function todaySeller(m){
  const p=m.p, sum=m.sum, st=tone(sum.r), g=p.goals||{it:4,hs:1.2}, L=p.shareLabels||{it:'Частка ІТ до ЧТ',hs:'Частка ХС до БТ'};
  const stTxt=(ADM()?{ok:'Випереджає темп',near:'Трохи нижче темпу',bad:'Відстає від темпу',none:'Темп невідомий'}:{ok:'Випереджаєте темп',near:'Трохи нижче темпу',bad:'Відстаєте від темпу',none:'Темп невідомий'})[st];
  const share=(lab,o,goal,dec)=>{const v=o?.v,t=!num(v)?'none':v>=goal?'ok':v>=goal*.9?'near':'bad';
@@ -504,6 +551,98 @@ function today(m){
  <div class="card">${m.ach.length?`<div class="ach">${m.ach.map(a=>`<span>${check}${esc(a)}</span>`).join('')}</div>`:(ADM()?'<p class="small">Поки немає. Найближчі показники в «Що підтягнути».</p>':'<p class="small">Поки немає. Перше найближче в «Що підтягнути».</p>')}</div>
  <p class="small" style="text-align:center;margin:4px 0 8px">${cmpNote(p)} Потягніть екран вниз, щоб оновити.</p>`;
 }
+
+/* ---------- режим керівника: коротка аналітика команди ---------- */
+// Усе рахується з файлу керівника: у ньому повні дані кожного опублікованого продавця.
+const teamOpen={get(){try{return JSON.parse(localStorage.getItem('mp-team-open')||'null')||{}}catch(e){return {}}},set(o){try{localStorage.setItem('mp-team-open',JSON.stringify(o))}catch(e){}}};
+const sellerWord=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'продавець':a>=2&&a<=4&&(b<12||b>14)?'продавці':'продавців'};
+const sellerGen=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'продавцю':'продавцях'};
+// Прогноз на кінець місяця: продавець і далі продає стільки ж за годину до кінця своїх планових годин.
+function fwd(m,x){if(!num(x.fact))return null;if(m.closed)return x.fact;if(!num(m.pace)||m.pace<=0)return null;return x.fact/(m.pace/100)}
+function teamAgg(R,k){
+ let plan=0,fact=0,fc=0,nf=0,n=0;
+ for(const r of R){const x=r.m[k];if(!num(x.plan)||!num(x.fact))continue;n++;plan+=x.plan;fact+=x.fact;const f=fwd(r.m,x);if(num(f))fc+=f;else{fc+=x.fact;nf++}}
+ return{n,plan,fact,p:plan>0?fact/plan*100:null,fc,fp:plan>0?fc/plan*100:null,nf,rem:Math.max(0,plan-fact)};
+}
+function teamView(){
+ const R=admin.sellers.map((s,i)=>({i,n:s.n,m:calc(s.p)})),N=R.length,p0=R[0].m.p,g=p0.goals||{it:4,hs:1.2},L=p0.shareLabels||{it:'Частка ІТ до ЧТ',hs:'Частка ХС до БТ'};
+ const open=teamOpen.get(),isOpen=k=>k in open?!!open[k]:true;
+ const box=(k,t,sub,body)=>`<details class="tm" data-tm="${k}"${isOpen(k)?' open':''}><summary><span class="tm-t">${t}</span><span class="tm-s">${sub}</span></summary><div class="tm-b">${body}</div></details>`;
+ const shTone=(v,goal)=>!num(v)?'none':v>=goal?'ok':v>=goal*.9?'near':'bad';
+ const pc=v=>num(v)?nf0.format(Math.round(v))+' %':'—';
+ // темп нижче 100 % не округлюємо до 100 %, щоб колір і число не суперечили
+ const pt=v=>num(v)&&v<100&&Math.round(v)>=100?'99 %':pc(v);
+ // --- Магазин загалом ---
+ const sum=teamAgg(R,'sum'),it=teamAgg(R,'it'),hs=teamAgg(R,'hs'),care=teamAgg(R,'care');
+ // темп команди: лише продавці з годинами за табелем, щоб план і години були з одних і тих самих людей
+ let hp=0,hd=0,hPl=0,hFa=0;for(const r of R){const h=r.m.p.hours||{},x=r.m.sum;if(num(h.plan)&&num(h.done)&&h.plan>0&&num(x.plan)&&num(x.fact)){hp+=h.plan;hd+=h.done;hPl+=x.plan;hFa+=x.fact}}
+ const pace=hp>0?hd/hp*100:null,sr=hPl>0&&num(pace)&&pace>0?hFa/hPl*100/pace*100:null,st=tone(sr);
+ let ct=0,bt=0,itF=0,hsF=0;for(const r of R){const p=r.m.p;if(num(p.ct)&&num(r.m.it.fact)){ct+=p.ct;itF+=r.m.it.fact}if(num(p.bt)&&num(r.m.hs.fact)){bt+=p.bt;hsF+=r.m.hs.fact}}
+ const shIt=ct>0?itF/ct*100:null,shHs=bt>0?hsF/bt*100:null;
+ const stTxt={ok:'Випереджає темп',near:'Трохи нижче темпу',bad:'Відстає від темпу',none:'Темп невідомий'}[st];
+ const fcT=tone(sum.fp);
+ const allClosed=R.every(r=>r.m.closed);
+ const dirRow=(l,a)=>a.n?`<tr><td>${l}</td><td>${pc(a.p)}</td><td class="c-${tone(num(a.p)&&num(pace)&&pace>0?a.p/pace*100:null)}"><b>${num(a.p)&&num(pace)&&pace>0?pt(a.p/pace*100):'—'}</b></td><td class="c-${tone(a.fp)}">${pc(a.fp)}</td></tr>`:'';
+ const store=`
+  <div class="tm-big st-${st}"><strong>${num(sum.p)?nf0.format(Math.round(sum.p)):'—'}<small> %</small></strong><span class="tag">${stTxt}</span></div>
+  <p class="small">План ІТ + ХС: ${money(sum.fact)} із ${money(sum.plan)}.${num(sr)?` Темп команди ${pt(sr)}.`:''}${num(pace)?` Команда відпрацювала ${pct(pace)} планових годин.`:''}</p>
+  <div class="tm-tiles">
+   <div class="st-${fcT}"><span>${allClosed?'Підсумок місяця':'Прогноз на кінець місяця'}</span><b>${pc(sum.fp)}</b><span>${money(sum.fc)}</span></div>
+   <div class="st-${sum.rem>0?'bad':'ok'}"><span>Лишилось до плану</span><b>${sum.rem>0?money(sum.rem):'Виконано'}</b><span>ІТ + ХС</span></div>
+   <div class="st-${shTone(shIt,g.it)}"><span>${esc(L.it)}</span><b>${pct(shIt,2)}</b><span>ціль ${pct(g.it)}</span></div>
+   <div class="st-${shTone(shHs,g.hs)}"><span>${esc(L.hs)}</span><b>${pct(shHs,2)}</b><span>ціль ${pct(g.hs,1)}</span></div>
+  </div>
+  <table class="wk"><thead><tr><th>Напрям</th><th>Виконано</th><th>Темп</th><th>Прогноз</th></tr></thead><tbody>
+   ${dirRow('ІТ Сервіси',it)}${dirRow('Хеппі-сервіс',hs)}${dirRow('COMFY Care',care)}
+  </tbody></table>
+  <p class="small">Разом по ${N} ${sellerGen(N)} з вашої публікації. Прогноз рахує, що кожен продавець до кінця своїх планових годин продаватиме стільки ж за годину, як досі.${sum.nf?` Для ${sum.nf} ${sum.nf%10===1&&sum.nf%100!==11?'продавця':'продавців'} без годин за табелем у прогноз узято лише продане.`:''}</p>`;
+ // --- Команда на одному екрані ---
+ const rows=[...R].sort((a,b)=>(num(b.m.sum.r)?b.m.sum.r:-1e9)-(num(a.m.sum.r)?a.m.sum.r:-1e9)||a.n.localeCompare(b.n,'uk'));
+ const inPlan=R.filter(r=>tone(r.m.sum.r)==='ok').length,below=R.filter(r=>num(r.m.sum.r)&&r.m.sum.r<100).length;
+ const table=`<table class="wk tm-tab"><thead><tr><th>Продавець</th><th>Виконано</th><th>Темп</th><th>ІТ</th><th>ХС</th></tr></thead><tbody>
+  ${rows.map(r=>{const m=r.m,t=tone(m.sum.r),rk=m.p.rank||{};
+   return `<tr class="st-${t}" data-seller="${r.i}"><td><b>${esc(r.n)}</b>${num(rk.place)?`<small>місце ${rk.place}</small>`:''}</td><td>${pc(m.sum.p)}</td><td class="c-${t}"><b>${pt(m.sum.r)}</b></td><td class="c-${shTone(m.p.share?.it?.v,g.it)}">${pct(m.p.share?.it?.v,1)}</td><td class="c-${shTone(m.p.share?.hs?.v,g.hs)}">${pct(m.p.share?.hs?.v,1)}</td></tr>`}).join('')}
+  </tbody><tfoot><tr><td>Разом</td><td>${pc(sum.p)}</td><td class="c-${st}">${pt(sr)}</td><td class="c-${shTone(shIt,g.it)}">${pct(shIt,1)}</td><td class="c-${shTone(shHs,g.hs)}">${pct(shHs,1)}</td></tr></tfoot></table>
+  <div class="legend" style="margin-top:0"><span><i style="background:var(--ok)"></i>темп виконано</span><span><i style="background:var(--near)"></i>≥ 85 % темпу</span><span><i style="background:var(--bad)"></i>нижче</span></div>
+  <p class="small">Виконано і темп рахуються для ІТ + ХС. ІТ і ХС у двох останніх стовпцях означають частки, колір показує, чи досягнуто цілі. Натисніть на продавця, щоб відкрити його показники.</p>`;
+ // --- Хто відстає ---
+ const lag=R.filter(r=>num(r.m.sum.r)&&r.m.sum.r<100).sort((a,b)=>a.m.sum.r-b.m.sum.r);
+ const lagHtml=lag.length?`<ol class="pri tm-lag">${lag.slice(0,3).map((r,k)=>{const m=r.m,x=m.sum,gap=num(m.pace)?Math.max(0,x.plan*Math.min(100,m.pace)/100-x.fact):null;
+   const plan=m.closed?`недовиконання ${money(x.rem)}`:num(x.perShift)?`до плану ${money(x.rem)}, по ${money(x.perShift)} за зміну (${m.shiftsLeft} ${shiftWord(m.shiftsLeft)})`:`до плану ${money(x.rem)}`;
+   return `<li class="st-${tone(x.r)}" data-seller="${r.i}"><span class="no">${k+1}</span><span class="t">${esc(r.n)}</span><span class="a">${num(gap)?'−'+money(gap)+'<small>до темпу</small>':''}</span><span class="d">Темп ${pt(x.r)} · ${plan}</span></li>`}).join('')}</ol>
+   ${lag.length>3?`<p class="small">Нижче темпу ще ${lag.length-3} ${sellerWord(lag.length-3)}, вони є в таблиці команди.</p>`:''}
+   <p class="small">«До темпу» означає, скільки продавцю бракує ІТ + ХС, щоб бути там, де він мав би бути за відпрацьованими годинами.</p>`
+  :'<p class="small">Усі продавці тримають темп ІТ + ХС.</p>';
+ // --- Що змінилось за тиждень ---
+ const since=p0.cmpDate?sinceWords(p0.cmpDate,p0.period?.end||''):'за тиждень';
+ const ch=R.map(r=>{const m=r.m,d=num(m.sum.r)&&num(m.sum.prevRatio)?m.sum.r-m.sum.prevRatio:null,rk=m.p.rank||{},wi=m.p.wk?.share?.it;
+  const itPair=Array.isArray(wi)&&num(wi[0])&&num(wi[1])?wi:num(m.p.share?.it?.v)&&num(m.p.share?.it?.prev)?[m.p.share.it.prev,m.p.share.it.v]:null;
+  const bits=[];
+  if(num(rk.place)&&num(rk.prev)&&rk.place!==rk.prev)bits.push(`місце ${rk.prev} → ${rk.place}`);
+  if(itPair)bits.push(`частка ІТ ${fmtv(itPair[0],2)} → ${fmtv(itPair[1],2,' %')}`);
+  return {r,d,bits}}).filter(x=>num(x.d));
+ const up=ch.filter(x=>x.d>=.5).sort((a,b)=>b.d-a.d),down=ch.filter(x=>x.d<=-.5).sort((a,b)=>a.d-b.d),flat=ch.length-up.length-down.length;
+ const li=x=>{const m=x.r.m;return `<li data-seller="${x.r.i}"><b>${esc(x.r.n)}</b><span class="v ${x.d>0?'up':'down'}">${x.d>0?ARR.up+' +':ARR.down+' −'}${nf0.format(Math.abs(Math.round(x.d)))} в.п.</span><span class="s">Темп ${pt(m.sum.prevRatio)} → ${pt(m.sum.r)}${x.bits.length?' · '+x.bits.join(' · '):''}</span></li>`};
+ const chHtml=!ch.length?'<p class="small">Порівняння з’явиться після наступної публікації: потрібні дві публікації з різними датами.</p>':`
+  ${up.length?`<div class="tm-h up">Зросли</div><ul class="tm-ch">${up.slice(0,3).map(li).join('')}</ul>`:''}
+  ${down.length?`<div class="tm-h down">Впали</div><ul class="tm-ch">${down.slice(0,3).map(li).join('')}</ul>`:''}
+  <p class="small">Зміна темпу ІТ + ХС у відсоткових пунктах (в.п.) ${esc(since)}${p0.cmpDate?`, проти даних на ${esc(short(p0.cmpDate))}`:''}.${up.length>3||down.length>3?' Тут по троє з найбільшою зміною.':''} Усього зросли ${up.length}, впали ${down.length}${flat?`, майже без змін ${flat}`:''}.${p0.wk?` Частка ІТ: ${esc(p0.wk.cl.replace(/^Т/,'т'))} проти ${esc(p0.wk.bl.replace(/^Тиждень/,'тижня'))}.`:''}</p>`;
+ return `
+ <div class="sec-h"><h2>Команда</h2><span>${N} ${sellerWord(N)} · ${esc(p0.period?.label||'')}</span></div>
+ ${box('store','Магазин загалом',`<b class="c-${st}">${pc(sum.p)}</b> плану<br>прогноз <b class="c-${fcT}">${pc(sum.fp)}</b>`,store)}
+ ${box('team','Команда на одному екрані',`<b class="c-ok">${inPlan}</b> у темпі<br><b class="c-bad">${below}</b> нижче`,table)}
+ ${box('lag','Хто відстає',lag.length?`<b class="c-bad">${lag.length}</b> нижче темпу`:'<b class="c-ok">усі в темпі</b>',lagHtml)}
+ ${box('week','Що змінилось за тиждень',ch.length?`<b class="up">${ARR.up} ${up.length}</b> · <b class="down">${ARR.down} ${down.length}</b>`:'ще немає даних',chHtml)}
+ <div class="sec-h tm-seller" id="sellerTop"><h2>${esc(WHO())}</h2><span>обраний продавець</span></div>`;
+}
+function pickSeller(i){const sel=$('adminPick');if(!admin||!admin.sellers[i])return;sel.value=String(i);sel.dispatchEvent(new Event('change',{bubbles:true}))}
+function toSeller(){
+ const el=$('sellerTop');if(!el||view!=='today'){window.scrollTo(0,0);return}
+ const top=document.querySelector('#app .top'),y=el.getBoundingClientRect().top+window.scrollY-(top?top.offsetHeight:0)-6;
+ window.scrollTo(0,Math.max(0,y));
+}
+document.addEventListener('toggle',e=>{const d=e.target;if(!d||!d.matches||!d.matches('details.tm'))return;const o=teamOpen.get();o[d.dataset.tm]=d.open;teamOpen.set(o)},true);
+document.addEventListener('click',e=>{const r=e.target.closest&&e.target.closest('.tm [data-seller]');if(r)pickSeller(+r.dataset.seller)});
 
 /* ---------- «Динаміка» ---------- */
 let dynKey=null,dynChosen=false,dynMode='week';
@@ -645,6 +784,7 @@ function about(m){
 function adminAbout(){
  const n=admin.sellers.length;
  return `<div class="card"><b>Що відкриває код керівника</b><p class="small" style="margin-top:6px">Цифри всіх ${n} ${n%10===1&&n%100!==11?'продавця':'продавців'} з останньої публікації, кожного окремо. Оберіть продавця вгорі, і всі вкладки покажуть показники цього продавця так само, як їх бачить сам продавець. Темп, місце, частки й проникнення ті самі, що у звіті.</p></div>
+ <div class="card"><b>Аналітика команди</b><p class="small" style="margin-top:6px">На вкладці «Огляд» над показниками продавця є чотири блоки: магазин загалом із прогнозом на кінець місяця, таблиця всієї команди, хто найбільше відстає від темпу і що змінилось за тиждень. Будь-який блок можна згорнути, застосунок це запам’ятає. Натисніть на ім’я в блоці, щоб відкрити цього продавця.</p></div>
  <div class="card"><b>Код лише для вас</b><p class="small" style="margin-top:6px">З цим кодом видно імена й цифри всієї команди, тому не передавайте його продавцям і не надсилайте в спільні чати. Продавці входять своїми кодами й бачать тільки себе. Файл керівника зашифровано цим кодом, а сам код нікуди не надсилається.</p></div>
  <div class="card"><b>Якщо код потрапив до чужих рук</b><p class="small" style="margin-top:6px">У застосунку на комп’ютері відкрийте панель продавців і натисніть «Новий код» біля коду керівника, а потім опублікуйте дані знову. Старий код перестане працювати.</p></div>`;
 }
@@ -706,13 +846,14 @@ async function openCode(code,{quiet=false}={}){
 function logout(){admin=null;$('adminBar').classList.add('hidden');store.set(null);cache.clear();cur=null;curCode=null;$('app').classList.add('hidden');$('login').classList.remove('hidden');$('code').value='';$('err').textContent='';try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
 
 /* вхід: показ режиму */
-$('demoNote').classList.toggle('hidden',!!BASE);$('demoBtn').classList.toggle('hidden',!!BASE);
+$('demoNote').classList.toggle('hidden',!!BASE);$('demoBtn').classList.toggle('hidden',!!BASE);$('demoAdminBtn').classList.toggle('hidden',!!BASE);
 $('code').addEventListener('input',e=>{e.target.value=fmtCode(e.target.value);$('err').textContent=''});
 $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const v=normCode($('code').value);
  if(v.length!==CODE_LEN){$('err').textContent='Код має 10 знаків, наприклад K7M4Q-XP9RT.';return}
  if(await openCode(v))store.set(v)});
 $('demoBtn').addEventListener('click',()=>{show(demoPayload(0),false);curCode=null});
-$('adminPick').addEventListener('change',e=>{if(!admin)return;const x=admin.sellers[+e.target.value];if(!x)return;adminPick.set(x.n);dynKey=null;dynChosen=false;show(x.p,adminOffline,true);window.scrollTo(0,0)});
+$('demoAdminBtn').addEventListener('click',()=>{show(demoAdmin(),false);curCode=null});
+$('adminPick').addEventListener('change',e=>{if(!admin)return;const x=admin.sellers[+e.target.value];if(!x)return;adminPick.set(x.n);dynKey=null;dynChosen=false;show(x.p,adminOffline,true);toSeller()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
 document.addEventListener('click',e=>{
  const md=e.target.closest('.chips button[data-mode]');if(md){dynMode=md.dataset.mode;render();return}
