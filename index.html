@@ -234,6 +234,55 @@ details.tm[open]>summary::after{transform:rotate(-135deg);margin:4px 2px 0 2px}
 .tm-h{font-size:14px;font-weight:700;margin-top:4px}
 .tm-seller{margin-top:14px;padding-top:14px;border-top:2px solid var(--line)}
 .admin-bar select{flex:1;min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:15px;padding:0 10px}
+
+/* кільце плану, фокус, серії, значки, свято */
+.hero .ringrow{display:flex;align-items:center;gap:16px}
+.ring{position:relative;flex:none;width:112px;height:112px}
+.ring svg{display:block;width:112px;height:112px}
+.ring .rv{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1}
+.ring .rv b{font-size:30px;font-weight:900;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.ring .rv small{font-size:12px;opacity:.85;margin-top:3px}
+.hero .ringside{display:grid;gap:8px;justify-items:start}
+.hero .fc{display:flex;align-items:center;gap:8px;background:#ffffff22;border-radius:12px;padding:9px 12px;font-size:14px;font-weight:500}
+.hero .fc svg{width:18px;height:18px;flex:none}
+.focus{background:#1f2a24;color:#fff;border-radius:20px;padding:16px 18px;display:grid;gap:6px;border:1px solid transparent}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .focus{border-color:var(--acc)}}
+:root[data-theme=dark] .focus{border-color:var(--acc)}
+.focus .fh{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9bcbb1}
+.focus .fh svg{width:18px;height:18px}
+.focus .ft{font-size:18px;font-weight:700;line-height:1.3}
+.focus .fd{font-size:14px;line-height:1.45;color:#d6e2da}
+.focus .fa{font-size:14px;font-weight:700;color:#f6d37a}
+.fun{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fun .card{display:grid;gap:4px;align-content:start;padding:14px}
+.fun .ic{width:30px;height:30px}
+.fun .fv{font-size:22px;font-weight:900;line-height:1.15}
+.fun .fl{font-size:13px;color:var(--muted);line-height:1.35}
+.sg .bar{height:12px;margin:10px 0 8px}
+.sg .bar i{background:var(--ok)}
+.sg .r1{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sg .r1 b:last-child{color:var(--acc-d);font-size:18px;font-variant-numeric:tabular-nums}
+.badges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 8px}
+.badge{display:grid;justify-items:center;gap:6px;text-align:center}
+.badge .bi{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--bc,var(--ok));color:#fff}
+.badge .bi svg{width:26px;height:26px}
+.badge span{font-size:12px;line-height:1.25;color:var(--muted)}
+.badge.on span{color:var(--ink);font-weight:500}
+.badge.off .bi{background:var(--line);color:var(--faint)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bnext{font-size:13px;color:var(--muted);margin-top:12px}
+#cele{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:rgba(15,23,18,.55);opacity:0;transition:opacity .25s}
+#cele.on{opacity:1}
+#cele .cc{position:relative;z-index:1;width:100%;max-width:360px;background:var(--card);color:var(--ink);border-radius:24px;padding:28px 22px 20px;display:grid;justify-items:center;gap:10px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:scale(.9);transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
+#cele.on .cc{transform:none}
+#cele .ck{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc-d)}
+#cele .cb{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;background:var(--bc,var(--ok));color:#fff;box-shadow:0 0 0 9px var(--acc-soft)}
+#cele .cb svg{width:60px;height:60px}
+#cele h2{font-size:26px;font-weight:900;line-height:1.15;margin-top:6px}
+#cele p{color:var(--muted);font-size:15px}
+#cele .btn{margin-top:8px}
+#cele .cf{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:cf 2.8s linear forwards}
+@keyframes cf{to{transform:translateY(110vh) rotate(540deg)}}
 </style>
 </head>
 <body>
@@ -532,15 +581,21 @@ function todaySeller(m){
   return `<div class="card tile st-${t}"><span class="lab">${esc(lab)}</span><span class="val">${pct(v,2)}</span><span class="small">Ціль ${pct(goal,dec)}</span>${mmDelta(p,'Частки',o===p.share?.it?'Частка ІТ до ЧТ':'Частка ХС до БТ',2)}</div>`};
  const needBig=!num(sum.rem)?'—':sum.rem<=0?'Виконано':m.closed?money(sum.rem):num(sum.perShift)?money(sum.perShift):money(sum.rem);
  const needTxt=sum.rem<=0?'План ІТ + ХС виконано.':m.closed?'не вистачило до плану ІТ + ХС за місяць.':num(sum.perShift)?`${ADM()?'потрібно продавцю':'треба продавати'} за зміну ІТ + ХС, щоб закрити план. Лишилось ${m.shiftsLeft} ${shiftWord(m.shiftsLeft)} по ${nf0.format(p.hours.shift||11)} год за табелем.`:'лишилось продати ІТ + ХС до плану.';
- const rk=p.rank||{},ph=p.perHour||{};
+ const rk=p.rank||{},ph=p.perHour||{},fs=funStats(m),B=badgeList(m,fs);
  return `
  ${p.period?.end?`<p class="small" style="margin:0 0 8px">Дані по ${esc(String(p.period.end).replace(/\.(\d{2})(\d{2})$/,'.$2'))}</p>`:''}
  <div class="hero">
-  <div class="row"><div><div class="k">План ІТ + ХС на ${esc(p.month||'місяць')}</div><div class="big">${num(sum.p)?nf0.format(Math.round(sum.p)):'—'}<small> %</small></div></div><span class="pill ${st}">${stTxt}</span></div>
-  <div class="hbar" role="img" aria-label="Виконано ${pct(sum.p)}, темп ${pct(m.pace)}"><i style="width:${Math.min(100,sum.p||0)}%"></i>${num(m.pace)?`<b style="left:${Math.min(100,m.pace)}%"></b>`:''}</div>
-  <div class="meta">${money(sum.fact)} із ${money(sum.plan)}${num(m.pace)?` · жовта риска показує темп: ${pct(m.pace)} ${ADM()?'планових годин продавця':'ваших планових годин'} відпрацьовано`:' · години за табелем ще не надійшли'}</div>
+  <div class="ringrow">
+   <div class="ring" role="img" aria-label="План ІТ + ХС виконано на ${pct(sum.p)}${num(m.pace)?', темп '+pct(m.pace):''}">${ringSvg(sum.p,m.pace)}<div class="rv"><b>${num(sum.p)?nf0.format(Math.round(sum.p))+'%':'—'}</b><small>виконано</small></div></div>
+   <div class="ringside"><div class="k">План ІТ + ХС на ${esc(p.month||'місяць')}</div><span class="pill ${st}">${stTxt}</span><div class="meta">${money(sum.fact)} із ${money(sum.plan)}</div></div>
+  </div>
   <div class="need"><strong>${needBig}</strong><span style="text-align:right;align-self:center"></span><span>${needTxt}</span></div>
+  ${!m.closed&&num(sum.r)&&!(num(sum.p)&&sum.p>=100)?`<div class="fc">${ICON.up}<span>${ADM()?'У такому темпі продавець закінчить місяць':'У такому темпі місяць закінчиться'} приблизно на ${pct(sum.r)}</span></div>`:''}
+  <div class="meta">${num(m.pace)?`Жовта риска на кільці — темп: ${pct(m.pace)} ${ADM()?'планових годин продавця':'ваших планових годин'} відпрацьовано.`:'Години за табелем ще не надійшли.'}</div>
  </div>
+ ${focusCard(m)}
+ ${funRow(m,fs)}
+ ${storeGoal(m)}
  ${p.part&&num(p.hours?.plan)?`<p class="card small">${ADM()?`Цього місяця в продавця неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з годин продавця за табелем.`:`Цього місяця у вас неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з ваших годин.`}</p>`:''}
 
  <div class="sec-h"><h2>Виконання плану</h2><span>${esc(p.period?.label||'')}</span></div>
@@ -573,9 +628,105 @@ function todaySeller(m){
     </div>`}).join('')}
  </div>
 
+ ${badgesCard(m,B)}
+
  <div class="sec-h"><h2>Досягнення за період</h2><span>${m.ach.length}</span></div>
  <div class="card">${m.ach.length?`<div class="ach">${m.ach.map(a=>`<span>${check}${esc(a)}</span>`).join('')}</div>`:(ADM()?'<p class="small">Поки немає. Найближчі показники в «Що підтягнути».</p>':'<p class="small">Поки немає. Перше найближче в «Що підтягнути».</p>')}</div>
  <p class="small" style="text-align:center;margin:4px 0 8px">${cmpNote(p)} Потягніть екран вниз, щоб оновити.</p>`;
+}
+
+
+/* ---------- кільце, фокус дня, серії, рекорди, значки ---------- */
+const ICON={
+ target:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>',
+ flame:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5 5 5.5 5 10.5a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 1.5.8 2.6 1.8 3C10.5 8 11 5 12 2z"/></svg>',
+ cup:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>',
+ up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></svg>',
+ bolt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+ star:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',
+ shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>',
+ pie:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg>',
+ lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'
+};
+function ringSvg(v,pace){
+ const r=48,c=2*Math.PI*r,f=num(v)?Math.min(100,Math.max(0,v))/100:0;
+ let tick='';if(num(pace)){const a=Math.min(100,pace)/100*2*Math.PI-Math.PI/2,x=k=>(56+Math.cos(a)*k).toFixed(1),y=k=>(56+Math.sin(a)*k).toFixed(1);tick=`<line x1="${x(r-10)}" y1="${y(r-10)}" x2="${x(r+10)}" y2="${y(r+10)}" stroke="#f6d37a" stroke-width="3.5" stroke-linecap="round"/>`}
+ return `<svg viewBox="0 0 112 112" aria-hidden="true"><circle cx="56" cy="56" r="${r}" fill="none" stroke="#ffffff33" stroke-width="12"/>${f>0?`<circle cx="56" cy="56" r="${r}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${(c*(1-f)).toFixed(2)}" transform="rotate(-90 56 56)"/>`:''}${tick}</svg>`;
+}
+const ordF=n=>n+'-ї';
+// Перший пункт «Що підтягнути» людською мовою.
+function focusCard(m){
+ const x=m.pri[0];if(!x)return '';
+ const pen=m.pens.find(q=>q.l===x.t&&num(q.v)&&q.v>0&&num(q.hi)&&q.hi>0);
+ let d=esc(x.d);
+ if(pen){const n=Math.round(100/pen.v),g=Math.round(100/pen.hi);if(n>g)d=`Зараз сервіс додають приблизно до кожної ${ordF(n)} покупки, ціль — до кожної ${ordF(g)}.`+(x.d?`<br><span style="opacity:.8">${esc(x.d)}</span>`:'')}
+ const a=num(x.a)?`<span class="fa">${SHORT.has(x.an)?(x.an==='бракує до темпу'?'≈ ':''):'+'}${money(x.a)}${x.an?' '+esc(x.an):''}</span>`:'';
+ return `<section class="focus"><div class="fh">${ICON.target}${ADM()?'Головне для продавця':'Фокус на сьогодні'}</div><div class="ft">${esc(x.t)}</div><div class="fd">${d}</div>${a}</section>`;
+}
+// Серії й рекорди з тижневих звітів (частки, проникнення).
+function funStats(m){
+ const p=m.p,W=(p.dyn?.weeks||[]).filter(w=>w&&typeof w==='object'),g=p.goals||{it:4,hs:1.2};
+ const streak=(k,goal)=>{let n=0;for(let i=W.length-1;i>=0;i--){const v=W[i][k];if(num(v)&&v>=goal)n++;else break}return n};
+ const sIt=streak('it',g.it),sHs=streak('hs',g.hs);
+ const best=sIt>=sHs?{n:sIt,l:'частка ІТ'}:{n:sHs,l:'частка ХС'};
+ const cands=[['it','частка ІТ-сервісів'],['hs','частка Хеппі-сервісу'],...m.pens.map(q=>['p_'+q.k,'проникнення: '+q.l.toLowerCase(),'q_'+q.k])];
+ let record=null;
+ for(const [k,l,qk] of cands){const vals=W.map(w=>w[k]);const last=vals[vals.length-1],prev=vals.slice(0,-1).filter(num);
+  if(!num(last)||prev.length<3)continue;if(qk&&num(W[W.length-1][qk])&&W[W.length-1][qk]<=5)continue;
+  if(last>Math.max(...prev)){record={l,v:last,dec:k==='it'||k==='hs'?2:1};break}}
+ return {streak:best.n>=2?best:null,maxStreak:Math.max(sIt,sHs),record};
+}
+function funRow(m,fs){
+ const a=fs.streak?`<div class="card"><span class="ic" style="color:#e8892f">${ICON.flame}</span><span class="fv">${fs.streak.n} ${fs.streak.n<5?'тижні':'тижнів'}</span><span class="fl">поспіль ${esc(fs.streak.l)} на цілі</span></div>`:'';
+ const b=fs.record?`<div class="card"><span class="ic" style="color:var(--acc-d)">${ICON.cup}</span><span class="fv" style="font-size:18px">Новий рекорд!</span><span class="fl">Найкращий тиждень: ${esc(fs.record.l)}, ${pct(fs.record.v,fs.record.dec)}</span></div>`:'';
+ if(!a&&!b)return '';
+ return `<div class="fun"${a&&b?'':' style="grid-template-columns:minmax(0,1fr)"'}>${a}${b}</div>`;
+}
+// Спільна ціль магазину: з'являється, коли «Аналітика сервісів» додає p.storeGoal.
+function storeGoal(m){
+ const s=m.p.storeGoal;if(!s||!num(s.p))return '';
+ return `<section class="card sg"><div class="r1"><b>Спільна ціль магазину</b><b>${pct(s.p)}</b></div><div class="bar" role="img" aria-label="Магазин виконав ${pct(s.p)} плану ІТ + ХС"><i style="width:${Math.min(100,s.p)}%"></i></div><span class="small">${esc(m.p.store||'Магазин')} разом, план ІТ + ХС на ${esc(m.p.month||'місяць')}.${num(s.mine)?` ${ADM()?'Внесок продавця':'Ваш внесок'} — ${pct(s.mine)}.`:''}</span></section>`;
+}
+function badgeList(m,fs){
+ const p=m.p,g=p.goals||{it:4,hs:1.2},sh=p.share||{};
+ const sharesOk=num(sh.it?.v)&&num(sh.hs?.v)&&sh.it.v>=g.it&&sh.hs.v>=g.hs;
+ const pens=m.pens.filter(q=>q.st!=='none');
+ return [
+  {id:'pace',t:'У темпі',ic:'bolt',c:'#247b5d',on:num(m.sum.r)&&m.sum.r>=100,h:'«У темпі»: випереджати темп плану ІТ + ХС.',w:ADM()?'Продавець випереджає темп плану ІТ + ХС.':'Ви випереджаєте темп плану ІТ + ХС.'},
+  {id:'plan',t:'100 % плану',ic:'target',c:'#27895c',on:num(m.sum.p)&&m.sum.p>=100,h:'«100 % плану»: виконати місячний план ІТ + ХС.',w:ADM()?'Продавець виконав місячний план ІТ + ХС.':'Ви виконали місячний план ІТ + ХС. Так тримати!'},
+  {id:'shares',t:'Обидві частки',ic:'pie',c:'#2f7fa8',on:sharesOk,h:'«Обидві частки»: частки ІТ і ХС на цілі.',w:'Частки ІТ і ХС — обидві на цілі.'},
+  {id:'care',t:'COMFY Care',ic:'shield',c:'#5b7fd6',on:num(m.care.r)&&m.care.r>=100,h:'«COMFY Care»: випереджати темп плану Care.',w:'План COMFY Care — у темпі.'},
+  {id:'streak',t:'Серія 3 тижні',ic:'flame',c:'#e8892f',on:fs.maxStreak>=3,h:'«Серія 3 тижні»: частка на цілі три тижні поспіль.',w:'Три тижні поспіль частка на цілі.'},
+  {id:'record',t:'Рекорд тижня',ic:'cup',c:'#b8862a',on:!!fs.record,h:'«Рекорд тижня»: найкращий тиждень за часткою чи проникненням.',w:fs.record?`Найкращий тиждень: ${fs.record.l}.`:''},
+  {id:'comeback',t:'Камбек',ic:'up',c:'#1f7a49',on:num(m.sum.prevRatio)&&m.sum.prevRatio<100&&num(m.sum.r)&&m.sum.r>=100,h:'«Камбек»: повернутися в темп після відставання.',w:ADM()?'Продавець повернувся в темп після відставання.':'Ви повернулися в темп після відставання. Сильно!'},
+  {id:'sniper',t:'Снайпер',ic:'star',c:'#c0503f',on:sharesOk&&pens.length>0&&pens.every(q=>q.st==='ok'),h:'«Снайпер»: обидві частки й усі проникнення на цілі.',w:'Усі частки й проникнення на цілі. Ідеально!'}
+ ];
+}
+function badgesCard(m,B){
+ const on=B.filter(b=>b.on).length,next=B.find(b=>!b.on);
+ return `<div class="sec-h"><h2>Значки за ${esc(m.p.month||'місяць')}</h2><span>${on} з ${B.length}</span></div>
+ <div class="card"><div class="badges">${B.map(b=>`<div class="badge ${b.on?'on':'off'}" style="--bc:${b.c}"><span class="bi" aria-hidden="true">${b.on?ICON[b.ic]:ICON.lock}</span><span>${esc(b.t)}${b.on?'':'<span class="sr"> (ще не отримано)</span>'}</span></div>`).join('')}</div>
+ ${next?`<p class="bnext">Далі: ${esc(next.h)}</p>`:`<p class="bnext">${ADM()?'Усі значки місяця зібрано.':'Усі значки місяця зібрано!'}</p>`}</div>`;
+}
+// Свято: один раз на значок за місяць, лише в телефоні продавця.
+const seenBadges={get(k){try{const o=JSON.parse(localStorage.getItem('mp-badges')||'{}');return Array.isArray(o[k])?o[k]:null}catch(e){return null}},
+ set(k,ids){try{const o=JSON.parse(localStorage.getItem('mp-badges')||'{}');o[k]=ids;const ks=Object.keys(o);while(ks.length>6)delete o[ks.shift()];localStorage.setItem('mp-badges',JSON.stringify(o))}catch(e){}}};
+function celebrate(m){
+ if(ADM()||$('cele'))return;
+ const B=badgeList(m,funStats(m)),earned=B.filter(b=>b.on).map(b=>b.id);
+ const key=(m.p.name||'')+'|'+(m.p.month||'')+'|'+String(m.p.period?.end||'').slice(3);
+ const seen=seenBadges.get(key);
+ seenBadges.set(key,[...new Set([...(seen||[]),...earned])]);
+ if(seen===null&&!m.p.demo&&!earned.length)return;
+ const fresh=B.filter(b=>b.on&&!(seen||[]).includes(b.id));if(!fresh.length)return;
+ const b=fresh[0],more=fresh.length-1,cols=['#27895c','#f2994a','#e8a6a3','#9bcbb1','#ead7b9','#247b5d','#f6d37a'];
+ const el=document.createElement('div');el.id='cele';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','celeT');
+ el.innerHTML=Array.from({length:22},(_,i)=>`<i class="cf" style="left:${(i*4.6+Math.random()*4).toFixed(1)}%;background:${cols[i%cols.length]};animation-delay:${(Math.random()*.9).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.4).toFixed(2)}s"></i>`).join('')+
+  `<div class="cc" style="--bc:${b.c}"><span class="ck">Новий значок</span><span class="cb" aria-hidden="true">${ICON[b.ic]}</span><h2 id="celeT">${esc(b.t)}</h2><p>${esc(b.w)}</p>${more>0?`<p class="small">І ще ${more} ${more===1?'значок':more<5?'значки':'значків'} — дивіться внизу «Огляду».</p>`:''}<button class="btn" type="button" id="celeOk">Супер!</button></div>`;
+ document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add('on'));
+ const close=()=>{el.classList.remove('on');setTimeout(()=>el.remove(),250)};
+ el.addEventListener('click',e=>{if(e.target===el||e.target.id==='celeOk')close()});
+ setTimeout(()=>{const b=$('celeOk');if(b)b.focus()},50);
 }
 
 /* ---------- режим керівника: коротка аналітика команди ---------- */
@@ -854,6 +1005,7 @@ function render(){
  document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  placePicker();setHeader();
  if(view==='dynamics')drawChart();
+ if(view==='today'&&!admin)setTimeout(()=>{try{celebrate(cur)}catch(e){console.warn('Свято',e)}},450);
 }
 function go(v,push=true){view=VIEWS[v]?v:'today';if(view==='store'&&!admin)view='today';
  const sb=document.querySelector('.tabs button[data-v=store]'),tb=document.querySelector('.tabs button[data-v=today]');
