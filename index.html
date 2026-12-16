@@ -289,6 +289,20 @@ details.tm[open]>summary::after{transform:rotate(-135deg);margin:4px 2px 0 2px}
 .ov-chip{font-weight:700;font-variant-numeric:tabular-nums;border-radius:8px;padding:4px 10px;font-size:14px}
 .ov-chip.c-ok{background:#27895c;color:#fff}.ov-chip.c-near{background:#ead7b9;color:#1f2a24}.ov-chip.c-bad{background:#e8a6a3;color:#1f2a24}.ov-chip.c-none{background:var(--line)}
 .ov-more{margin-top:0}
+.sm-hero{background:linear-gradient(145deg,color-mix(in srgb,var(--hero) 80%,#3fc46a),var(--hero));color:#fff;border-radius:24px;padding:22px 22px 20px;display:grid;gap:6px}
+.sm-k{font-size:13px;opacity:.88}.sm-big{font-size:40px;font-weight:700;letter-spacing:-.5px;line-height:1.1;font-variant-numeric:tabular-nums}.sm-of{font-size:14px;opacity:.88;font-variant-numeric:tabular-nums}
+.sm-hb{position:relative;height:10px;border-radius:5px;background:rgba(255,255,255,.25);margin:10px 0 6px}.sm-hb i{display:block;height:100%;border-radius:5px;background:#9be37a}.sm-hb b{position:absolute;top:-3px;width:3px;height:16px;border-radius:2px;background:#fff;margin-left:-1px}
+.sm-need{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sm-chip{background:#fff;color:#1f6b43;font-size:14px;font-weight:700;border-radius:14px;padding:7px 12px;font-variant-numeric:tabular-nums}.sm-sub{font-size:13px;opacity:.88}
+.sm-card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:8px 18px;box-shadow:var(--shadow)}
+.sm-card h2{font-size:13px;font-weight:700;color:var(--muted);margin:0;padding:10px 0 0}
+.sm-row{padding:12px 0;display:grid;gap:8px;border-top:1px solid var(--line)}.sm-card h2+.sm-row{border-top:0}
+.sm-r1,.sm-ln{display:flex;align-items:center;gap:12px}.sm-ln{padding:11px 0;border-top:1px solid var(--line)}.sm-card h2+.sm-ln{border-top:0}
+.sm-ic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none;background:var(--st-soft,var(--acc-soft));color:var(--st,var(--acc))}
+.sm-tx{flex:1;min-width:0;display:grid;gap:1px}.sm-tx b{font-size:15px;font-weight:500}.sm-tx small{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sm-pc{font-size:17px;font-weight:700;color:var(--st,var(--acc));font-variant-numeric:tabular-nums}
+.sm-bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.sm-bar i{display:block;height:100%;border-radius:4px;background:var(--st,var(--acc))}
+.sm-v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}.sm-pill{font-size:11px;font-weight:700;border-radius:10px;padding:4px 9px;color:var(--st,var(--muted));background:var(--st-soft,var(--line))}
+
 #cele{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;background:rgba(15,23,18,.55);opacity:0;transition:opacity .25s}
 #cele.on{opacity:1}
 #cele .cc{position:relative;z-index:1;width:100%;max-width:360px;background:var(--card);color:var(--ink);border-radius:24px;padding:28px 22px 20px;display:grid;justify-items:center;gap:10px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);transform:scale(.9);transition:transform .3s cubic-bezier(.2,1.4,.4,1)}
@@ -593,27 +607,28 @@ function planRow(x,m){
 function today(m){return todaySeller(m)}
 function storeView(){return admin?teamView():''}
 function todaySeller(m){
- const p=m.p,sum=m.sum,st=tone(sum.r),fs=funStats(m),B=badgeList(m,fs);
- const stTxt=(ADM()?{ok:'Випереджає темп',near:'Трохи нижче темпу',bad:'Відстає від темпу',none:'Темп невідомий'}:{ok:'Випереджаєте темп',near:'Трохи нижче темпу',bad:'Відстаєте від темпу',none:'Темп невідомий'})[st];
- const done=num(sum.rem)&&sum.rem<=0;
- const line1=!num(sum.rem)?'':done?'План ІТ + ХС виконано!':m.closed?`Не вистачило <span class="mono">${money(sum.rem)}</span>`:`Ще <span class="mono">${money(sum.rem)}</span> до плану`;
- const line2=done||m.closed?'':num(sum.perShift)?`Це приблизно <b>${money(sum.perShift)} за зміну</b> · лишилось ${m.shiftsLeft} ${shiftWord(m.shiftsLeft)}`:'';
- const fc=!m.closed&&!done&&num(sum.r)?`<div class="ov-fc st-${st}">${ICON.up}<span>${ADM()?'У такому темпі продавець закінчить місяць':'У такому темпі місяць закінчиться'} приблизно на ${pct(sum.r)}</span></div>`:'';
- const chip=x=>{const t=tone(x.r);return `<div class="ov-row"><span>${esc(x.label)}</span><span class="ov-chip c-${t}">${pct(x.p)}</span></div>`};
+ const p=m.p,sum=m.sum,st=tone(sum.r),done=num(sum.rem)&&sum.rem<=0;
+ const g=p.goals||{it:4,hs:1.2},L=p.shareLabels||{it:'Частка ІТ до ЧТ',hs:'Частка ХС до БТ'};
+ const w=v=>Math.max(0,Math.min(100,num(v)?v:0)),pace=num(m.pace)?w(m.pace):null;
+ const note=done?'План ІТ + ХС виконано':m.closed?(num(sum.rem)?'Не вистачило '+money(sum.rem):''):num(sum.perShift)?'':'';
+ const chip=done||m.closed||!num(sum.perShift)?(note?`<span class="sm-chip">${note}</span>`:''):`<span class="sm-chip">+${money(sum.perShift)} за зміну</span><span class="sm-sub">щоб виконати план · лишилось ${m.shiftsLeft} ${shiftWord(m.shiftsLeft)}</span>`;
+ const init=x=>({'ІТ-сервіси':'ІТ','Хеппі-сервіс':'ХС','COMFY Care':'C'})[x.label]||String(x.label||'?').trim().slice(0,2).toUpperCase();
+ const plan=x=>{const t=tone(x.r);return `<div class="sm-row st-${t}"><div class="sm-r1"><span class="sm-ic">${esc(init(x))}</span><div class="sm-tx"><b>${esc(x.label)}</b><small>${money(x.fact)} з ${money(x.plan)}</small></div><span class="sm-pc">${pct(x.p)}</span></div><div class="sm-bar" role="img" aria-label="${esc(x.label)}: виконано ${pct(x.p)}"><i style="width:${w(x.p)}%"></i></div></div>`};
+ const line=(name,goalTxt,val,t)=>`<div class="sm-ln st-${t}"><div class="sm-tx"><b>${esc(name)}</b><small>ціль ${goalTxt}</small></div><span class="sm-v">${val}</span><span class="sm-pill">${t==='ok'?'Добре':t==='near'?'Майже':t==='bad'?'Підтягнути':'—'}</span></div>`;
+ const shareTone=(v,goal)=>!num(v)?'none':v>=goal?'ok':v>=goal*.9?'near':'bad';
+ const shares=[[L.it,p.share?.it?.v,g.it,0],[L.hs,p.share?.hs?.v,g.hs,1]].filter(x=>num(x[1])).map(([n,v,goal,d])=>line(n,pct(goal,d),pct(v,1),shareTone(v,goal)));
+ const pens=(m.pens||[]).filter(x=>num(x.v)).map(x=>line(x.l,pct(x.hi),pct(x.v,1),x.st==='ok'||x.st==='near'||x.st==='bad'?x.st:'none'));
+ const lines=shares.concat(pens);
  return `
- <section class="ov-hero">
-  <span class="ov-k">План ІТ + ХС · ${esc(p.month||'місяць')}</span>
-  <div class="ov-ring" role="img" aria-label="Виконано ${pct(sum.p)}${num(m.pace)?', темп '+pct(m.pace):''}">${ringSvg2(sum.p,m.pace,st)}<div class="rv"><b>${num(sum.p)?nf0.format(Math.round(sum.p))+'%':'—'}</b><small>виконано</small></div></div>
-  <span class="pill2 c-${st}">${stTxt}</span>
-  ${line1?`<p class="ov-l1">${line1}</p>`:''}
-  ${line2?`<p class="ov-l2">${line2}</p>`:''}
-  ${fc}
+ <section class="sm-hero">
+  <span class="sm-k">Сервіси ІТ + ХС · ${esc(p.month||'місяць')}</span>
+  <b class="sm-big">${num(sum.fact)?money(sum.fact):'—'}</b>
+  <span class="sm-of">${num(sum.plan)?'з '+money(sum.plan)+' · ':''}${pct(sum.p)}</span>
+  <div class="sm-hb" role="img" aria-label="Виконано ${pct(sum.p)}${pace!=null?', темп '+pct(m.pace):''}"><i style="width:${w(sum.p)}%"></i>${pace!=null?`<b style="left:${pace}%"></b>`:''}</div>
+  <div class="sm-need">${chip}</div>
  </section>
- ${focusCard(m)}
- ${funRow(m,fs)}
- ${storeGoal(m)}
- <section class="card ov-list">${[m.it,m.hs,m.care].filter(x=>num(x.p)).map(chip).join('')}</section>
- ${badgesCard(m,B)}
+ <section class="sm-card"><h2>План</h2>${[m.it,m.hs,m.care].filter(x=>num(x.p)).map(plan).join('')}</section>
+ ${lines.length?`<section class="sm-card"><h2>Частки й проникнення</h2>${lines.join('')}</section>`:''}
  <button type="button" class="btn sec ov-more" data-go="details">Усі показники</button>
  <p class="small" style="text-align:center;margin:0 0 8px">${p.period?.end?'Дані по '+esc(short(p.period.end))+'. ':''}Потягніть екран вниз, щоб оновити.</p>`;
 }
@@ -1039,7 +1054,6 @@ function render(){
  document.querySelectorAll('.tabs button').forEach(b=>{if(b.dataset.v===view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  placePicker();setHeader();
  if(view==='dynamics')drawChart();
- if(view==='today'&&!admin)setTimeout(()=>{try{celebrate(cur)}catch(e){console.warn('Свято',e)}},450);
 }
 function go(v,push=true){view=VIEWS[v]?v:'today';if(view==='store'&&!admin)view='today';
  const sb=document.querySelector('.tabs button[data-v=store]'),tb=document.querySelector('.tabs button[data-v=today]');
