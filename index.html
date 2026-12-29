@@ -201,9 +201,6 @@ main{flex:1;display:flex;flex-direction:column}
 .dyn-sum{display:flex;align-items:baseline;gap:2px 12px;flex-wrap:wrap}
 .dyn-sum strong{font-size:38px;font-weight:800;letter-spacing:-.03em;line-height:1.1}
 
-.dyn-sum .chip{background:var(--mist);color:var(--muted);align-self:center}
-.wk td .chip+small{white-space:nowrap}
-.few{color:var(--muted)}.legend i.ring{background:none;border:2.5px solid var(--muted)}
 
 /* таблиці */
 .wk{width:100%;border-collapse:collapse;font-size:15px}
@@ -564,14 +561,9 @@ function when(iso){const d=new Date(iso);if(isNaN(d))return '';return `${d.getDa
 const short=dmy=>String(dmy||'').slice(0,5);
 
 /* ---------- мало продажів ---------- */
-// До 5 шт. включно відсоток надто випадковий: показуємо цифру без кольору й висновку. Та сама межа, що на робочому сайті.
+// До 5 шт. за тиждень (та сама межа, що на робочому сайті) тижні між собою не порівнюємо, натомість 4 тижні проти 4.
+// Якщо й за 4 тижні стільки ж або звітів менше ніж 8, лишається звичайне порівняння тижнів (рішення Дмитра, 30.12).
 const FEW=5,isFew=q=>num(q)&&q<=FEW;
-const PEN_ALIAS={'Смартфони та планшети':'phone','Ноутбуки та ПК':'pc','Smart TV':'tv','Велика побутова техніка':'vp','Дрібна побутова техніка':'dp'};
-const penOf=(p,t)=>(p.pen||[]).find(x=>x.l===t||x.k===PEN_ALIAS[t]);
-// Скільки сервісів продано за місяць у категорії (техніка × проникнення); null, якщо даних немає.
-const servQty=x=>x&&num(x.qty)&&num(x.v)?Math.round(x.qty*x.v/100):x&&x.qty===0?0:null;
-// ASP: скільки продажів стоїть за сумою. Пакети й допки у файлі разом, тож мало їх точно лише тоді, коли мало обох разом.
-function aspFew(p,g,l){const x=penOf(p,g);return /техніки|товару/.test(l)?isFew(x?.qty):isFew(servQty(x))}
 // Тижневі звіти, які справді є у файлі (окремо ІТ і ХС). Продавця може в них не бути: відпустка чи лікарняний.
 function weekReports(p,grp){
  const ks=(p.pen||[]).filter(x=>x.grp===grp).map(x=>x.k);
@@ -591,15 +583,13 @@ function fourWeeks(p,k,grp){
  for(let d=use[0].end+7;d<use[7].end;d+=7)if(!use.some(o=>Math.abs(o.end-d)<4))miss.push(isoWeek(d-3).w);
  return {n:8,base,cur,miss};
 }
-// Коли за тиждень продано мало, замість порівняння тижнів показуємо одне порівняння: 4 тижні проти 4.
-function fourHead(p,x,week){
- const f=fourWeeks(p,x.pk,x.grp),few='<span class="chip">мало продажів</span>',sum=(h,t)=>`<div class="dyn-sum">${h}</div><p class="small">${t}</p>`;
- if(f.n<8)return sum((week===null?'<strong>—</strong>':`<strong>${pct(week,1)}</strong>`)+few,`Для порівняння по 4 тижні потрібно 8 тижневих звітів, поки їх ${f.n}.`);
- if(!f.base.ok||!f.cur.ok)return sum((week===null?'<strong>—</strong>':`<strong>${pct(week,1)}</strong>`)+few,'Точно порахувати 4 тижні не вдалося: у тижневих звітах бракує штук або проникнення.');
+// Порожній рядок означає: показати звичайне порівняння тижнів.
+function fourHead(p,x){
+ const f=fourWeeks(p,x.pk,x.grp);
+ if(f.n<8||!f.base.ok||!f.cur.ok||f.cur.few||f.base.few)return '';
  const w=s=>`${dm(s.from)}–${dm(s.to)}`,d=f.cur.v-f.base.v,ap=f.base.exact&&f.cur.exact?'':'≈ ',gap=f.miss.length?` Немає звіту за ${f.miss.length===1?'тиждень':'тижні'} ${f.miss.join(', ')}.`:'';
- if(f.cur.few||f.base.few)return sum(`<strong>${f.cur.q?ap+pct(f.cur.v,1):'—'}</strong>`+(f.cur.q?few:'<span class="chip">продажів не було</span>'),`За 4 тижні, ${w(f.cur)}.${gap}`);
  const dl=Math.abs(d)<.05?`<span class="dlt flat">${ARR.flat} без змін</span>`:`<span class="dlt ${d>0?'up':'down'}">${d>0?ARR.up:ARR.down} було ${pct(f.base.v,1)} → стало ${pct(f.cur.v,1)}</span>`;
- return sum(`<strong>${ap+pct(f.cur.v,1)}</strong>${dl}`,`4 тижні ${w(f.cur)} проти ${w(f.base)}, бо за один тиждень продажів мало.${gap}`);
+ return `<div class="dyn-sum"><strong>${ap+pct(f.cur.v,1)}</strong>${dl}</div><p class="small">4 тижні ${w(f.cur)} проти ${w(f.base)}, бо за один тиждень продажів мало.${gap}</p>`;
 }
 
 /* ---------- розрахунки з файлу ---------- */
@@ -613,7 +603,7 @@ function calc(p){
  const P=p.plan||{},add=(a,b)=>num(a)&&num(b)?a+b:null;
  const it=mk('it','ІТ Сервіси',P.it),hs=mk('hs','Хеппі-сервіс',P.hs),care=mk('care','COMFY Care',P.care);
  const sum=mk('sum','ІТ + ХС',{plan:add(P.it?.plan,P.hs?.plan),fact:add(P.it?.fact,P.hs?.fact),prev:p.sumPrev});
- const pens=(p.pen||[]).map(x=>({...x,few:isFew(x.qty),st:!num(x.v)||isFew(x.qty)?'none':x.v>=x.hi?'ok':x.v>=x.lo?'near':'bad'}));
+ const pens=(p.pen||[]).map(x=>({...x,st:!num(x.v)?'none':x.v>=x.hi?'ok':x.v>=x.lo?'near':'bad'}));
  return{p,pace,closed:num(pace)&&pace>=100,shiftsLeft,it,hs,care,sum,pens,pri:p.pri||[],ach:p.ach||[]};
 }
 
@@ -641,7 +631,6 @@ function todaySeller(m){
  const needBig=!num(sum.rem)?'—':sum.rem<=0?'Виконано':m.closed?money(sum.rem):num(sum.perShift)?money(sum.perShift):money(sum.rem);
  const needTxt=sum.rem<=0&&num(sum.rem)?'План ІТ + ХС виконано.':m.closed?'не вистачило до плану ІТ + ХС за місяць.':num(sum.perShift)?`${ADM()?'потрібно продавцю':'треба продавати'} за зміну ІТ + ХС, щоб закрити план. Лишилось ${m.shiftsLeft} ${shiftWord(m.shiftsLeft)} по ${nf0.format(p.hours.shift||11)} год за табелем.`:num(sum.rem)?'лишилось продати ІТ + ХС до плану.':'Плану ІТ + ХС на цей місяць у даних ще немає.';
  const blank=!num(sum.fact)&&m.pens.every(x=>!num(x.v))&&!num(p.share?.it?.v);
- const hid=m.pri.filter(x=>penOf(p,x.t)&&isFew(penOf(p,x.t).qty)),pri=m.pri.filter(x=>!hid.includes(x));
  const rk=p.rank||{},ph=p.perHour||{};
  return `
  <div class="lead hero"><div>
@@ -656,7 +645,7 @@ function todaySeller(m){
  ${p.part&&num(p.hours?.plan)?`<p class="card small">${ADM()?`Цього місяця в продавця неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з годин продавця за табелем.`:`Цього місяця у вас неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з ваших годин.`}</p>`:''}
 
  <section class="blk"><div class="sec-h"><h2>Що підтягнути</h2><span>найважливіше зараз</span></div>
- ${pri.length?`<ol class="pri">${pri.map((x,i)=>`<li class="st-${esc(x.st)}"><span class="no">${i+1}</span><span class="t">${esc(x.t)}</span><span class="a${SHORT.has(x.an)?' short':''}">${num(x.a)?(SHORT.has(x.an)?(x.an==='бракує до темпу'?'≈ ':''):'+')+money(x.a)+(x.an?`<small>${esc(x.an)}</small>`:''):''}</span><span class="d">${esc(x.d)}</span></li>`).join('')}</ol>`:hid.length?'<p class="card">Поки нічого: у цих категоріях мало продажів для висновку.</p>':blank?'<p class="card">Даних за цей період поки немає.</p>':(ADM()?'<p class="card">Усі показники на цілі.</p>':'<p class="card">Усі показники на цілі. Так тримати.</p>')}</section>
+ ${m.pri.length?`<ol class="pri">${m.pri.map((x,i)=>`<li class="st-${esc(x.st)}"><span class="no">${i+1}</span><span class="t">${esc(x.t)}</span><span class="a${SHORT.has(x.an)?' short':''}">${num(x.a)?(SHORT.has(x.an)?(x.an==='бракує до темпу'?'≈ ':''):'+')+money(x.a)+(x.an?`<small>${esc(x.an)}</small>`:''):''}</span><span class="d">${esc(x.d)}</span></li>`).join('')}</ol>`:blank?'<p class="card">Даних за цей період поки немає.</p>':(ADM()?'<p class="card">Усі показники на цілі.</p>':'<p class="card">Усі показники на цілі. Так тримати.</p>')}</section>
 
  <section class="blk"><div class="sec-h"><h2>Виконання плану</h2><span>${esc(p.period?.label||'')}</span></div>
  <div class="card">${[m.it,m.hs,m.care].map(x=>planRow(x,m)).join('')}
@@ -670,7 +659,7 @@ function todaySeller(m){
  <div class="card">${m.pens.length?m.pens.map(x=>{const max=Math.max(x.hi*1.4,(x.v||0)*1.05),sc=v=>Math.min(100,v/max*100);
   return `<div class="pen st-${x.st}"><span class="n">${esc(x.l)}</span><span class="v tone">${pct(x.v,1)}</span>
   <div class="bar" role="img" aria-label="${esc(x.l)}: ${pct(x.v,1)}, мінімум ${pct(x.lo)}, ціль ${pct(x.hi)}"><i style="width:${sc(x.v||0)}%"></i><b class="min" style="left:${sc(x.lo)}%"></b><b class="tgt" style="left:${sc(x.hi)}%"></b></div>
-  <div class="s"><span>Мінімум ${pct(x.lo)}, ціль ${pct(x.hi)}</span>${x.few?`<span>${x.qty?'мало продажів':'продажів не було'}</span>`:mmDelta(p,'Проникнення',x.l,1)}</div></div>`}).join(''):'<p class="small">Даних про проникнення поки немає.</p>'}</div></section>
+  <div class="s"><span>Мінімум ${pct(x.lo)}, ціль ${pct(x.hi)}</span>${mmDelta(p,'Проникнення',x.l,1)}</div></div>`}).join(''):'<p class="small">Даних про проникнення поки немає.</p>'}</div></section>
 
  <section class="blk"><div class="sec-h"><h2>Місце і продуктивність</h2></div>
  <div class="card">
@@ -779,7 +768,7 @@ function teamView(){
   <p class="meta">${num(sr)?`Темп команди ${pt(sr)}. `:''}${num(pace)?`Команда відпрацювала <span class="nw">${pct(pace)}</span> планових годин.`:''}</p></div>
   <div class="need two">
    <div><span>${allClosed?'Підсумок місяця':'Прогноз на кінець місяця'}</span><strong class="c-${fcT}">${pc(sum.fp)}</strong><span>${money(sum.fc)}</span></div>
-   <div><span>Лишилось до плану</span><strong class="c-${!num(sum.p)?'none':sum.rem>0?'bad':'ok'}">${!num(sum.p)?'—':sum.rem>0?money(sum.rem):'Виконано'}</strong><span>ІТ + ХС</span></div>
+   <div><span>Лишилось до плану</span><strong class="c-${!num(sum.p)?'none':sum.rem>0?st:'ok'}">${!num(sum.p)?'—':sum.rem>0?money(sum.rem):'Виконано'}</strong><span>ІТ + ХС</span></div>
   </div>
  </div>
  <div class="sheet">
@@ -800,7 +789,7 @@ let dynKey=null,dynChosen=false,dynMode='week';
 function series(m){
  const p=m.p,dyn=p.dyn||{},pubs=dyn.pubs||[],weeks=dyn.weeks||[],g=p.goals||{it:4,hs:1.2},L=p.shareLabels||{};
  // Тижні називаємо за номером тижня в році (ISO: понеділок–неділя) і сортуємо за ним, з урахуванням зміни року.
- const pick=(arr,k,tk,wk,qk)=>{const pts=arr.filter(x=>num(x[k])&&!(qk&&x[qk]===0)).map((x,i)=>{const full=x.f||x.e||(String(x.d).match(/(\d{2}\.\d{2}\.\d{4})$/)||[])[1]||null,end=dmyDay(full),W=end===null?null:isoWeek(wk?end-3:end);
+ const pick=(arr,k,tk,wk,qk)=>{const pts=arr.filter(x=>num(x[k])).map((x,i)=>{const full=x.f||x.e||(String(x.d).match(/(\d{2}\.\d{2}\.\d{4})$/)||[])[1]||null,end=dmyDay(full),W=end===null?null:isoWeek(wk?end-3:end);
    const name=!W?String(x.d):wk?`Тиждень ${W.w} (${dm(end-6)}–${dm(end)})`:`Тиждень ${W.w} (${dm(end)})`;
    return {x,i,full,W,name,key:W?W.y*100+W.w:null}}).sort((a,b)=>a.key!==null&&b.key!==null?a.key-b.key||a.i-b.i:a.i-b.i);
   return{lab:pts.map(o=>o.name),ax:pts.map(o=>o.W?'т. '+o.W.w:String(o.x.d).slice(0,5)),wn:pts.map(o=>o.W?String(o.W.w):String(o.x.d)),full:pts.map(o=>o.full),me:pts.map(o=>o.x[k]),team:tk&&pts.some(o=>num(o.x[tk]))?pts.map(o=>num(o.x[tk])?o.x[tk]:null):null,qty:qk&&pts.some(o=>num(o.x[qk]))?pts.map(o=>num(o.x[qk])?o.x[qk]:null):null}};
@@ -848,10 +837,10 @@ function dynamics(m){
  const since=x.wk?(fa&&fb?(dmyDay(fb)-dmyDay(fa)===7?'за тиждень':'проти тижня '+x.wn[n-2]):'проти тижня '+x.wn[n-2]):(fa&&fb?sinceWords(fa,fb):'з '+x.lab[n-2]);
  const months=new Set(x.full.filter(Boolean).map(f=>f.slice(3)));
  const reps=x.pen?weekReports(m.p,x.grp):[],rq=o=>o?(num(o.x['q_'+x.pk])?o.x['q_'+x.pk]:0):null,knowQ=reps.some(o=>num(o.x['q_'+x.pk]));
- const qL=knowQ?rq(reps[reps.length-1]):null,qP=knowQ?rq(reps[reps.length-2]):null,few=isFew(qL)||isFew(qP),four=few?fourHead(m.p,x,qL?last:null):'';
+ const qL=knowQ?rq(reps[reps.length-1]):null,qP=knowQ?rq(reps[reps.length-2]):null,four=isFew(qL)||isFew(qP)?fourHead(m.p,x):'',few=!!four;
  const chips=`<div class="chips" role="group" aria-label="Показник">${Object.entries(S).map(([k,v],i,a)=>(v.pen&&!a[i-1][1].pen?'<span class="small">Проникнення:</span>':'')+`<button data-k="${k}" aria-pressed="${k===dynKey}">${esc(v.c||v.l)}</button>`).join('')}</div>`;
  const fromReports=dynKey==='it'||dynKey==='hs'||String(dynKey).startsWith('pen_'),src=fromReports?'щотижневі звіти':ADM()?'ваші публікації':'публікації керівника';
- const need=n?(fromReports?'Графік з’явиться, коли буде хоча б два '+(knowQ?'тижні з продажами':'тижневі звіти')+'.':(ADM()?'Цей показник записується щотижня, коли ви публікуєте дані.':'Цей показник записується щотижня, коли керівник публікує дані.')+' Зараз є лише '+x.lab[n-1].replace(/^Т/,'т')+', графік з’явиться після публікації наступного тижня.'):(fromReports?'Тижневих звітів з цим показником ще немає.':'Значення з’явиться після першої публікації.');
+ const need=n?(fromReports?'Графік з’явиться, коли в історії буде хоча б два тижневі звіти.':(ADM()?'Цей показник записується щотижня, коли ви публікуєте дані.':'Цей показник записується щотижня, коли керівник публікує дані.')+' Зараз є лише '+x.lab[n-1].replace(/^Т/,'т')+', графік з’явиться після публікації наступного тижня.'):(fromReports?'Тижневих звітів з цим показником ще немає.':'Значення з’явиться після першої публікації.');
  if(n<2)return `
  <div class="lead"><h1>Динаміка</h1><p class="k"><span>${src}</span></p>${modes}</div><div class="sheet"><div class="wide">${chips}</div>
  <div class="card"><b>${esc(x.l)}</b>${few?four:n?`<div class="dyn-sum"><strong>${x.inv?`${last} із ${x.of}`:fmtv(last,x.d,x.u)}</strong></div>`:''}
@@ -862,10 +851,10 @@ function dynamics(m){
  <div class="card"><b>${esc(x.l)}</b>
   ${few?four:`<div class="dyn-sum"><strong>${x.inv?`${last} із ${x.of}`:fmtv(last,x.d,x.u)}</strong>${delta(last,prev,x.inv?placeWord(last-prev):x.u===' %'?' PT':x.u,x.d,!!x.inv,since)}</div>`}${!few&&x.qty&&num(x.qty[n-1])?`<p class="small" style="margin:4px 0 0">За тиждень ${ADM()?'продано':'ви продали'} ${x.qty[n-1]} шт. техніки, з них із сервісом ${Math.round(x.qty[n-1]*last/100)} шт.</p>`:''}
   <svg id="chart" role="img" aria-label="${esc(x.l)} по тижнях"></svg>
-  <div class="legend"><span><i style="background:var(--ok-f)"></i>${esc(WHOL())}</span>${x.team?'<span><i class="dash" style="color:var(--team)"></i>середнє команди</span>':''}${x.ref!=null?`<span><i class="dash" style="color:var(--near-f)"></i>${x.refL}</span>`:''}${x.qty&&x.qty.some(isFew)?'<span><i class="ring"></i>мало продажів</span>':''}</div>
+  <div class="legend"><span><i style="background:var(--ok-f)"></i>${esc(WHOL())}</span>${x.team?'<span><i class="dash" style="color:var(--team)"></i>середнє команди</span>':''}${x.ref!=null?`<span><i class="dash" style="color:var(--near-f)"></i>${x.refL}</span>`:''}</div>
  </div>
  <div class="card"><table class="wk wkd"><thead><tr><th>Тиждень</th><th>${ADM()?esc(WHO().split(' ')[0]):'Ви'}<small>${x.u===' %'?'%':''}</small></th>${x.qty?'<th>Техніка<small>шт.</small></th><th>Сервіс<small>шт.</small></th>':''}${x.team?`<th>Команда<small>${x.u===' %'?'%':''}</small></th>`:''}</tr></thead><tbody>
- ${rows.map(({w,i})=>{const mm=String(w).match(/^Тиждень (\d+) \((.+)\)$/);return `<tr><td>${mm?`<b>т. ${mm[1]}</b><small>${esc(mm[2])}</small>`:esc(w)}</td><td>${x.qty&&isFew(x.qty[i])?`<span class="few">${fmtv(x.me[i],x.d)}</span>`:`<b>${x.inv?x.me[i]:fmtv(x.me[i],x.d)}</b>`}</td>${x.qty?`<td>${num(x.qty[i])?x.qty[i]:'–'}</td><td>${num(x.qty[i])&&num(x.me[i])?Math.round(x.qty[i]*x.me[i]/100):'–'}</td>`:''}${x.team?`<td>${fmtv(x.team[i],x.d)}</td>`:''}</tr>`}).join('')}
+ ${rows.map(({w,i})=>{const mm=String(w).match(/^Тиждень (\d+) \((.+)\)$/);return `<tr><td>${mm?`<b>т. ${mm[1]}</b><small>${esc(mm[2])}</small>`:esc(w)}</td><td><b>${x.inv?x.me[i]:fmtv(x.me[i],x.d)}</b></td>${x.qty?`<td>${num(x.qty[i])?x.qty[i]:'–'}</td><td>${num(x.qty[i])&&num(x.me[i])?Math.round(x.qty[i]*x.me[i]/100):'–'}</td>`:''}${x.team?`<td>${fmtv(x.team[i],x.d)}</td>`:''}</tr>`}).join('')}
  </tbody></table>${n>6?'<p class="small" style="margin-top:8px">Останні 6 тижнів. Повна історія є на графіку.</p>':''}${!x.wk&&months.size>1?'<p class="small" style="margin-top:8px">Місце і сервіси за годину рахуються з 1-го числа місяця, тому на початку місяця значення рахуються заново.</p>':''}</div></div>`;
 }
 function drawChart(){
@@ -877,14 +866,13 @@ function drawChart(){
  let lo=Math.min(...all),hi=Math.max(...all);if(x.inv){lo=1;hi=Math.max(x.of,hi)}const pad=(hi-lo)*.12||1;if(!x.inv){lo-=pad;hi+=pad}
  const X=i=>pl+i*(W-pl-pr)/(n-1), Y=v=>x.inv?pt+(v-lo)/(hi-lo||1)*(H-pt-pb):pt+(hi-v)/(hi-lo)*(H-pt-pb);
  const path=a=>{let s='',up=true;a.forEach((v,i)=>{if(!num(v)){up=true;return}s+=(up?'M':'L')+X(i).toFixed(1)+' '+Y(v).toFixed(1);up=false});return s};
- const sm=i=>!!x.qty&&isFew(x.qty[i]);
  const ticks=x.inv?[1,Math.round((1+hi)/2),hi]:[lo+pad,(lo+hi)/2,hi-pad];
  let h='';
  for(const t of ticks)h+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(t)+4}" text-anchor="end">${x.inv?t:fmtv(t,x.d>0?1:0)}</text>`;
  if(x.ref!=null)h+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(x.ref)}" y2="${Y(x.ref)}" stroke="var(--near-f)" stroke-width="2.5" stroke-dasharray="5 4"/>`;
  if(x.team)h+=`<path d="${path(x.team)}" fill="none" stroke="var(--team)" stroke-width="2" stroke-dasharray="3 4"/>`;
  h+=`<path d="${path(x.me)}" fill="none" stroke="var(--ok-f)" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>`;
- x.me.forEach((v,i)=>h+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===n-1?8:3.5}" fill="${sm(i)?'var(--card)':i===n-1?'var(--orange)':'var(--card)'}" stroke="${sm(i)?'var(--muted)':i===n-1?'var(--card)':'var(--ok-f)'}" stroke-width="2.5"/>`);
+ x.me.forEach((v,i)=>h+=`<circle cx="${X(i)}" cy="${Y(v)}" r="${i===n-1?8:3.5}" fill="${i===n-1?'var(--orange)':'var(--card)'}" stroke="${i===n-1?'var(--card)':'var(--ok-f)'}" stroke-width="2.5"/>`);
  x.me.forEach((v,i)=>{if(!num(v))return;const yy=Y(v),below=x.inv?false:yy<pt+16;h+=`<text class="pv${i===n-1?' lv':''}" x="${X(i)}" y="${below?yy+18+(i===n-1?6:0):yy-10-(i===n-1?4:0)}" text-anchor="middle">${x.inv?v:fmtv(v,x.d)}</text>`});
  const step=Math.max(1,Math.ceil((n-1)/3));
  for(let i=0;i<n;i+=step)h+=`<text x="${X(i)}" y="${H-6}" text-anchor="middle">${esc(x.ax[i])}</text>`;
@@ -906,12 +894,12 @@ function details(m){
  </dl></div></section>
  <section class="blk"><div class="sec-h"><h2>Техніка і проникнення</h2></div>
  <div class="card"><table class="wk"><thead><tr><th>Категорія</th><th>Техніки, шт.</th><th>Проникнення</th></tr></thead><tbody>
- ${m.pens.map(x=>`<tr class="st-${x.st}"><td>${esc(x.l)}</td><td>${num(x.qty)?nf0.format(x.qty):'—'}</td><td><span class="chip">${pct(x.v,1)}</span>${x.few&&num(x.v)?'<small>мало продажів</small>':''}</td></tr>`).join('')}
+ ${m.pens.map(x=>`<tr class="st-${x.st}"><td>${esc(x.l)}</td><td>${num(x.qty)?nf0.format(x.qty):'—'}</td><td><span class="chip">${pct(x.v,1)}</span></td></tr>`).join('')}
  </tbody></table></div></section>
  <section class="blk"><div class="sec-h"><h2>ASP (середня вартість)</h2><span>${esc(p.period?.label||'')}</span></div>
  <p class="small" style="margin:0 6px">ASP означає середню вартість одного продажу: техніки, пакета ІТ-сервісів, допослуги або Хеппі-сервісу. Порівняння з мережею, якщо вона є у звіті, інакше з регіоном.</p></section>
  ${groups.length?groups.map(g=>`<div class="card"><b>${esc(g.g)}</b><table class="wk asp"><thead><tr><th></th><th>${ADM()?esc(WHO()):'Ви'}</th><th>${esc(g.ref||'Магазин')}</th></tr></thead><tbody>
-  ${g.items.map(([l,me,st])=>{const few=num(me)&&aspFew(p,g.g,l),t=!num(me)||!num(st)||few?'none':me>=st?'ok':me>=st*.9?'near':'bad';return `<tr class="st-${t}"><td>${esc(l)}</td><td><span class="chip">${money(me)}</span>${few?'<small>мало продажів</small>':''}</td><td>${money(st)}</td></tr>`}).join('')}
+  ${g.items.map(([l,me,st])=>{const t=!num(me)||!num(st)?'none':me>=st?'ok':me>=st*.9?'near':'bad';return `<tr class="st-${t}"><td>${esc(l)}</td><td><span class="chip">${money(me)}</span></td><td>${money(st)}</td></tr>`}).join('')}
  </tbody></table></div>`).join(''):'<p class="card small">Даних про ASP поки немає.</p>'}
  </div>`;
 }
