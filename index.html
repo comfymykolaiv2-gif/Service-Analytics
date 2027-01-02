@@ -211,7 +211,7 @@ main{flex:1;display:flex;flex-direction:column}
 .wk th:last-child.pc{padding-right:10px}.wk td:last-child .chip{margin-right:0}
 .tm-dir,.pct-tab,.wk.asp{table-layout:fixed}
 .tm-dir{--cw:64px}.wk.tm-dir .chip{padding-right:8px;margin-right:-8px}.tm-dir col.n{width:68px}.tm-dir col.n:last-child{width:76px}.wk.tm-dir th:nth-child(n+2),.wk.tm-dir td:nth-child(n+2){padding-left:0;padding-right:0}.wk.tm-dir th:last-child.pc{padding-right:10px}
-.pct-tab{--cw:82px}.pct-tab col.q{width:64px}.pct-tab col.p{width:118px}
+.tm-end{table-layout:fixed;--cw:64px}.tm-end col.n{width:74px}.tm-end col.m{width:112px}.wk.tm-end th:nth-child(n+2),.wk.tm-end td:nth-child(n+2){padding-left:0;white-space:nowrap}.wk.tm-end .chip{padding-right:8px;margin-right:-8px}.wk.tm-end td:first-child{font-weight:600}.wk.tm-end td:nth-child(2),.wk.tm-end th:nth-child(2){padding-right:0}.pct-tab{--cw:82px}.pct-tab col.q{width:64px}.pct-tab col.p{width:118px}
 .asp{--cw:106px}.asp col.m{width:106px}.asp col.r{width:112px}
 .wkd td{white-space:nowrap}
 .wk tr.grp th{text-align:left;color:var(--ink);font-weight:800;font-size:17px;padding-top:22px;border-top:0}
@@ -314,6 +314,8 @@ details.tm[open]>summary::after{transform:rotate(180deg)}
   <button type="button" id="demoBtn" data-demo="0"><span>Продавець випереджає темп</span><span class="go-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
   <button type="button" data-demo="2"><span>Продавець відстає, неповний графік</span><span class="go-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
   <button type="button" id="demoAdminBtn"><span>Керівник</span><span class="go-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
+  <button type="button" id="demoEndBtn"><span>Продавець, місяць завершено</span><span class="go-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
+  <button type="button" id="demoAdminEndBtn"><span>Керівник, місяць завершено</span><span class="go-i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></button>
  </div>
 </section>
 
@@ -494,6 +496,19 @@ function demoAdmin(){
 }
 function pickDemo(code){let h=0;for(const c of normCode(code))h=(h*31+c.charCodeAt(0))>>>0;return h%DEMO.length}
 
+// Демо: той самий продавець за повний грудень. k: яку частину планових годин відпрацьовано.
+function demoEnd(p,k){
+ const q=p.hours.plan*k/p.hours.done,R=v=>num(v)?Math.round(v*q):v,sh=d=>{const t=new Date(Date.UTC(2026,+d.slice(3,5)-1,+d.slice(0,2)+14));return String(t.getUTCDate()).padStart(2,'0')+'.'+String(t.getUTCMonth()+1).padStart(2,'0')};
+ p.hours.done=Math.round(p.hours.plan*k);for(const x of ['it','hs','care'])p.plan[x].fact=R(p.plan[x].fact);p.ct=R(p.ct);p.bt=R(p.bt);p.pen.forEach(x=>{x.qty=R(x.qty)});
+ p.period={start:'01.12.2026',end:'31.12.2026',label:'1–31 грудня'};p.updatedAt='2027-01-02T08:30:00.000Z';p.cmpDate='24.12.2026';
+ p.pri.forEach(x=>{x.a=R(x.a);x.d=x.d.replace(/ · ще (\d+) продажів із сервісом/,(m,n)=>` · До цілі ≈ ${R(+n)} шт. із сервісом`).replace(/^Виконано .+ · Очікувалося .+$/,()=>{const y=p.plan[x.t==='ІТ-сервіси'?'it':'hs'];return `Виконано ${pct(y.fact/y.plan*100)} · Очікувалося ${pct(k*100)}`})});
+ p.wk.cl='Тиждень 52 (21.12–27.12)';p.wk.bl='Тиждень 51 (14.12–20.12)';p.wk.c=52;p.wk.b=51;
+ p.dyn.pubs.forEach(x=>{x.d=sh(x.d)});p.dyn.weeks.forEach(w=>{const[a,b]=w.d.split('–');w.d=sh(a)+'–'+sh(b);w.e=sh(w.e)+'.2026'});
+ p.dyn.months.cur='грудень 2026';p.dyn.months.base='листопад 2026';
+ return p;
+}
+function demoAdminEnd(){const a=demoAdmin(),K=[1,.97,.9,1.04,1,.82,1,.95,1];a.sellers.forEach((s,i)=>demoEnd(s.p,K[i%K.length]));a.period=a.sellers[0].p.period;a.updatedAt=a.sellers[0].p.updatedAt;return a}
+
 /* ---------- допоміжне ---------- */
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -537,10 +552,11 @@ function mmDelta(p,g,l,dec){
  const M=p.dyn?.months,r=(M?.rows||[]).find(x=>x.g===g&&x.l===l);if(!r||!num(r.b)||!num(r.c))return '';
  const F=v=>new Intl.NumberFormat('uk-UA',{minimumFractionDigits:dec,maximumFractionDigits:dec}).format(v)+' %',d=r.c-r.b;
  const cls=Math.abs(d)<0.5*10**-dec?'flat':d>0?'up':'down';
+ const E=monthOver(p.period);if(E)return `<span class="dlt ${cls}">${cls==='flat'?ARR.flat:d>0?ARR.up:ARR.down} ${E.prev}: ${F(r.b)} <span class="nw">→ ${E.name}: ${F(r.c)}</span></span>`;
  return `<span class="dlt ${cls}">${cls==='flat'?ARR.flat:d>0?ARR.up:ARR.down} минулий місяць: ${F(r.b)} <span class="nw">→ зараз ${F(r.c)}</span></span>`;
 }
 function cmpNote(p){
- const M=p.dyn?.months;return M?esc('Порівняння з тими самими днями минулого місяця.'):'';
+ const M=p.dyn?.months;if(M&&monthOver(p.period))return esc(`Порівняння з попереднім місяцем: ${M.base}.`);return M?esc('Порівняння з тими самими днями минулого місяця.'):'';
 }
 function cmpNoteOld(p){
  const a=p.wk?`Частки й проникнення: ${p.wk.cl.replace(/^Т/,'т')} проти ${p.wk.bl.replace(/^Тиждень/,'тижня')}.`:'';
@@ -556,7 +572,7 @@ function delta(cur,prev,unit,dec=1,lowerBetter=false,since=SINCE){
  if(lowerBetter)return `<span class="dlt ${cls}">${good?ARR.up:ARR.down} ${good?'вище':'нижче'} на ${n}${unit} ${since}</span>`;
  return `<span class="dlt ${cls}">${d>0?ARR.up:ARR.down} ${d>0?'+':'−'}${n}${unit} ${since}</span>`;
 }
-const SHORT=new Set(['бракує до цілі','бракує до темпу','недовиконання','до плану місяця']);
+const SHORT=new Set(['бракувало до цілі','не вистачило','бракує до цілі','бракує до темпу','недовиконання','до плану місяця']);
 const ptWord=(v,dec)=>{if(dec>0)return ' пункта';const r=Math.round(Math.abs(v));const a=r%10,b=r%100;return a===1&&b!==11?' пункт':a>=2&&a<=4&&(b<12||b>14)?' пункти':' пунктів'};
 const placeWord=d=>{d=Math.abs(d);const a=d%10,b=d%100;return a===1&&b!==11?' місце':a>=2&&a<=4&&(b<12||b>14)?' місця':' місць'};
 const shiftWord=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'зміна':a>=2&&a<=4&&(b<12||b>14)?'зміни':'змін'};
@@ -597,19 +613,42 @@ function fourHead(p,x){
  return `<div class="dyn-sum"><strong>${ap+pct(f.cur.v,1)}</strong>${dl}</div><p class="small">4 тижні ${w(f.cur)} проти ${w(f.base)}, бо за один тиждень продажів мало.${gap}</p>`;
 }
 
+/* ---------- завершений місяць ---------- */
+// Місяць завершено, коли дані охоплюють його весь (з 1-го по останнє число) і останній день уже минув.
+// Відпрацьовані години тут не вирішують: продавець міг відпрацювати менше або більше, ніж за табелем.
+const MONTHS_NOM=['січень','лютий','березень','квітень','травень','червень','липень','серпень','вересень','жовтень','листопад','грудень'];
+function monthOver(per){
+ const a=String(per?.start||'').match(/^01\.(\d{2})\.(\d{4})$/),b=String(per?.end||'').match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+ if(!a||!b||a[1]!==b[2]||a[2]!==b[3])return null;
+ const k=+b[2]-1,y=+b[3];if(+b[1]!==new Date(y,k+1,0).getDate()||Date.now()<new Date(y,k+1,1).getTime())return null;
+ return {name:MONTHS_NOM[k],loc:MONTHS_LOC[k],prev:MONTHS_NOM[(k+11)%12]};
+}
+// невиконаний план не округлюємо до 100 %
+const under=v=>num(v)&&v<100&&Math.round(v)>=100?99:v;
+// «Що було нижче цілі»: підсумок плану рахуємо з самих даних, бо файл міг бути зібраний з текстами про темп.
+function endPri(list,plans){
+ const out=[],made=plans.map(([t,x])=>({t,x,o:num(x.rem)&&x.rem>0?{st:x.p<=95?'bad':'near',t,d:`Виконано ${pct(x.p)} місячного плану`,a:x.rem,an:'не вистачило'}:null}));
+ for(const i of list||[]){const q=made.find(z=>z.t===i.t&&num(z.x.p));
+  if(q){if(q.o&&!q.used)out.push(q.o);q.used=true;continue}
+  out.push({...i,d:String(i.d||'').replace(/ · Бракує /,' · Бракувало ').replace(/ · До цілі ≈ /,' · До цілі бракувало ≈ ').replace(/ · ще /,' · бракувало ще '),an:i.an==='бракує до цілі'?'бракувало до цілі':i.an})}
+ for(const q of made)if(q.o&&!q.used){const at=q.x.p<=80?0:out.reduce((n,i,k)=>i.st===q.o.st||i.st==='bad'?k+1:n,0);out.splice(at,0,q.o)}
+ return out.slice(0,3);
+}
+const endAch=(list,it)=>(list||[]).map(a=>a==='Темп COMFY Care витримано'&&it.care.p>=100?'План COMFY Care виконано':a==='Загальний темп витримано'&&it.sum.p>=100?'Загальний місячний план виконано':a);
+
 /* ---------- розрахунки з файлу ---------- */
 function calc(p){
  const h=p.hours||{}, pace=num(h.plan)&&h.plan>0&&num(h.done)?h.done/h.plan*100:null;
- const shift=num(h.shift)&&h.shift>0?h.shift:11;
+ const shift=num(h.shift)&&h.shift>0?h.shift:11,end=monthOver(p.period);
  const shiftsLeft=num(h.plan)&&num(h.done)?Math.max(0,Math.ceil((h.plan-h.done)/shift-1e-6)):null;
  const mk=(key,label,o)=>{const plan=o?.plan,fact=o?.fact,ok=num(plan)&&plan>0&&num(fact);
-  const pp=ok?fact/plan*100:null,r=ok&&num(pace)&&pace>0?pp/pace*100:null,rem=ok?Math.max(0,plan-fact):null;
-  return{key,label,plan,fact,p:pp,r,prevRatio:o?.prev??null,rem,perShift:num(rem)&&shiftsLeft>0?rem/shiftsLeft:null}};
+  const pp=ok?fact/plan*100:null,rate=ok&&num(pace)&&pace>0?pp/pace*100:null,r=end?pp:rate,rem=ok?Math.max(0,plan-fact):null;
+  return{key,label,plan,fact,p:end?under(pp):pp,r,rate,prevRatio:o?.prev??null,rem,perShift:num(rem)&&shiftsLeft>0?rem/shiftsLeft:null}};
  const P=p.plan||{},add=(a,b)=>num(a)&&num(b)?a+b:null;
  const it=mk('it','ІТ Сервіси',P.it),hs=mk('hs','Хеппі-сервіс',P.hs),care=mk('care','COMFY Care',P.care);
  const sum=mk('sum','ІТ + ХС',{plan:add(P.it?.plan,P.hs?.plan),fact:add(P.it?.fact,P.hs?.fact),prev:p.sumPrev});
  const pens=(p.pen||[]).map(x=>({...x,st:!num(x.v)?'none':x.v>=x.hi?'ok':x.v>=x.lo?'near':'bad'}));
- return{p,pace,closed:num(pace)&&pace>=100,shiftsLeft,it,hs,care,sum,pens,pri:p.pri||[],ach:p.ach||[]};
+ return{p,pace,end,closed:!!end||num(pace)&&pace>=100,shiftsLeft,it,hs,care,sum,pens,pri:end?endPri(p.pri,[['ІТ-сервіси',it],['Хеппі-сервіс',hs]]):p.pri||[],ach:end?endAch(p.ach,{care,sum}):p.ach||[]};
 }
 
 // Режим керівника: ті самі цифри, але тексти про обраного продавця, а не до нього.
@@ -618,6 +657,12 @@ const ADM=()=>!!admin, WHO=()=>(cur&&cur.p.name)||'Продавець', WHOL=()=
 function planRow(x,m){
  const st=tone(x.r), w=Math.min(100,x.p||0), mark=Math.min(100,m.pace||0);
  const need=!num(x.rem)?'—':x.rem<=0?'план виконано':m.closed?'недовиконання '+money(x.rem):num(x.perShift)?money(x.perShift):money(x.rem);
+ if(m.end)return `<div class="plan st-${st}">
+  <div class="r1"><b>${esc(x.label)}</b><span class="pct tone">${pct(x.p)}</span></div>
+  <div class="bar" role="img" aria-label="Виконано ${pct(x.p)}"><i style="width:${w}%"></i></div>
+  <div class="r3"><span>${money(x.fact)} із <strong>${money(x.plan)}</strong></span><span class="chip">${!num(x.p)?'Плану немає':x.rem>0?'Не виконано':'Виконано'}</span></div>
+  ${x.rem>0?`<div class="r3"><span>Не вистачило: <strong>${money(x.rem)}</strong></span></div>`:''}
+ </div>`;
  return `<div class="plan st-${st}">
   <div class="r1"><b>${esc(x.label)}</b><span class="pct tone">${pct(x.p)}</span></div>
   <div class="bar" role="img" aria-label="Виконано ${pct(x.p)}, темп ${pct(m.pace)}"><i style="width:${w}%"></i>${num(m.pace)?`<b style="left:${mark}%"></b>`:''}</div>
@@ -630,31 +675,31 @@ function today(m){return todaySeller(m)}
 function storeView(){return admin?teamView():''}
 function todaySeller(m){
  const p=m.p, sum=m.sum, st=tone(sum.r), g=p.goals||{it:4,hs:1.2}, L=p.shareLabels||{it:'Частка ІТ до ЧТ',hs:'Частка ХС до БТ'};
- const stTxt=(ADM()?{ok:'Випереджає темп',near:'Трохи нижче темпу',bad:'Відстає від темпу',none:'Темп невідомий'}:{ok:'Випереджаєте темп',near:'Трохи нижче темпу',bad:'Відстаєте від темпу',none:'Темп невідомий'})[st];
+ const E=m.end,stTxt=(E?{ok:'План виконано',near:'План не виконано',bad:'План не виконано',none:'Плану немає'}:ADM()?{ok:'Випереджає темп',near:'Трохи нижче темпу',bad:'Відстає від темпу',none:'Темп невідомий'}:{ok:'Випереджаєте темп',near:'Трохи нижче темпу',bad:'Відстаєте від темпу',none:'Темп невідомий'})[st];
  const share=(lab,o,goal,dec)=>{const v=o?.v,t=!num(v)?'none':v>=goal?'ok':v>=goal*.9?'near':'bad';
   return `<div class="card tile st-${t}"><span class="lab">${esc(lab)}</span><span class="val">${pct(v,2)}</span><span class="small">Ціль ${pct(goal,dec)}</span>${mmDelta(p,'Частки',o===p.share?.it?'Частка ІТ до ЧТ':'Частка ХС до БТ',2)}</div>`};
  const needBig=!num(sum.rem)?'—':sum.rem<=0?'Виконано':m.closed?money(sum.rem):num(sum.perShift)?money(sum.perShift):money(sum.rem);
- const needTxt=sum.rem<=0&&num(sum.rem)?'План ІТ + ХС виконано.':m.closed?'не вистачило до плану ІТ + ХС за місяць.':num(sum.perShift)?`${ADM()?'потрібно продавцю':'треба продавати'} за зміну ІТ + ХС, щоб закрити план. Лишилось ${m.shiftsLeft} ${shiftWord(m.shiftsLeft)} по ${nf0.format(p.hours.shift||11)} год за табелем.`:num(sum.rem)?'лишилось продати ІТ + ХС до плану.':'Плану ІТ + ХС на цей місяць у даних ще немає.';
+ const needTxt=sum.rem<=0&&num(sum.rem)?'План ІТ + ХС виконано.':E&&!num(sum.rem)?`Плану ІТ + ХС за ${E.name} у даних немає.`:m.closed?'не вистачило до плану ІТ + ХС за місяць.':num(sum.perShift)?`${ADM()?'потрібно продавцю':'треба продавати'} за зміну ІТ + ХС, щоб закрити план. Лишилось ${m.shiftsLeft} ${shiftWord(m.shiftsLeft)} по ${nf0.format(p.hours.shift||11)} год за табелем.`:num(sum.rem)?'лишилось продати ІТ + ХС до плану.':'Плану ІТ + ХС на цей місяць у даних ще немає.';
  const blank=!num(sum.fact)&&m.pens.every(x=>!num(x.v))&&!num(p.share?.it?.v);
  const rk=p.rank||{},ph=p.perHour||{};
  return `
  <div class="lead hero"><div>
-  <p class="k"><span>План ІТ + ХС на ${esc(p.month||'місяць')}</span>${p.period?.end?`<span>Дані по ${esc(String(p.period.end).replace(/\.(\d{2})(\d{2})$/,'.$2'))}</span>`:''}</p>
+  <p class="k"><span>План ІТ + ХС ${E?'за '+E.name:'на '+esc(p.month||'місяць')}</span>${E?'<span>Підсумок місяця</span>':p.period?.end?`<span>Дані по ${esc(String(p.period.end).replace(/\.(\d{2})(\d{2})$/,'.$2'))}</span>`:''}</p>
   <div class="stat"><h1>${stTxt}</h1>${mark(st)}</div>
-  ${pillBar(sum.p,m.pace,`Виконано ${pct(sum.p)}, темп ${pct(m.pace)}`)}
+  ${E?pillBar(sum.p,null,`Виконано ${pct(sum.p)}`):pillBar(sum.p,m.pace,`Виконано ${pct(sum.p)}, темп ${pct(m.pace)}`)}
   ${num(sum.fact)||num(sum.plan)?`<p class="sumline">${money(sum.fact)} із ${money(sum.plan)}</p>`:''}
-  <p class="meta">${num(m.pace)?`Риска показує темп: <span class="nw">${pct(m.pace)}</span> ${ADM()?'планових годин продавця':'ваших планових годин'} відпрацьовано.`:'Години за табелем ще не надійшли.'}</p></div>
+  <p class="meta">${E?(num(m.pace)?`Відпрацьовано <span class="nw">${pct(m.pace)}</span> ${ADM()?'планових годин продавця':'ваших планових годин'}.${num(sum.rate)&&Math.abs(m.pace-100)>=.5?` Темп за відпрацьованими годинами: <span class="nw">${pct(under(sum.rate))}</span>.`:''}`:'Годин за табелем у даних немає.'):num(m.pace)?`Риска показує темп: <span class="nw">${pct(m.pace)}</span> ${ADM()?'планових годин продавця':'ваших планових годин'} відпрацьовано.`:'Години за табелем ще не надійшли.'}</p></div>
   <div class="need"><strong>${needBig}</strong><p>${needTxt}</p></div>
  </div>
  <div class="sheet">
- ${p.part&&num(p.hours?.plan)?`<p class="card small">${ADM()?`Цього місяця в продавця неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з годин продавця за табелем.`:`Цього місяця у вас неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з ваших годин.`}</p>`:''}
+ ${p.part&&num(p.hours?.plan)?`<p class="card small">${E?`У ${E.loc} ${ADM()?'в продавця':'у вас'} був неповний графік: ${nf0.format(p.hours.plan)} планових годин. План пораховано з ${ADM()?'годин продавця за табелем':'ваших годин'}.`:ADM()?`Цього місяця в продавця неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з годин продавця за табелем.`:`Цього місяця у вас неповний графік: ${nf0.format(p.hours.plan)} планових годин. План і суми на зміну пораховано з ваших годин.`}</p>`:''}
 
- <section class="blk"><div class="sec-h"><h2>Що підтягнути</h2><span>найважливіше зараз</span></div>
- ${m.pri.length?`<ol class="pri">${m.pri.map((x,i)=>`<li class="st-${esc(x.st)}"><span class="no">${i+1}</span><span class="t">${esc(x.t)}</span><span class="a${SHORT.has(x.an)?' short':''}">${num(x.a)?(SHORT.has(x.an)?(x.an==='бракує до темпу'?'≈ ':''):'+')+money(x.a)+(x.an?`<small>${esc(x.an)}</small>`:''):''}</span><span class="d">${esc(x.d)}</span></li>`).join('')}</ol>`:blank?'<p class="card">Даних за цей період поки немає.</p>':(ADM()?'<p class="card">Усі показники на цілі.</p>':'<p class="card">Усі показники на цілі. Так тримати.</p>')}</section>
+ <section class="blk"><div class="sec-h"><h2>${E?'Що було нижче цілі':'Що підтягнути'}</h2><span>${E?'за '+E.name:'найважливіше зараз'}</span></div>
+ ${m.pri.length?`<ol class="pri">${m.pri.map((x,i)=>`<li class="st-${esc(x.st)}"><span class="no">${i+1}</span><span class="t">${esc(x.t)}</span><span class="a${SHORT.has(x.an)?' short':''}">${num(x.a)?(SHORT.has(x.an)?(x.an==='бракує до темпу'?'≈ ':''):'+')+money(x.a)+(x.an?`<small>${esc(x.an)}</small>`:''):''}</span><span class="d">${esc(x.d)}</span></li>`).join('')}</ol>`:E?`<p class="card">${blank?'Даних за цей період немає.':`За ${E.name} усі показники на цілі.`}</p>`:blank?'<p class="card">Даних за цей період поки немає.</p>':(ADM()?'<p class="card">Усі показники на цілі.</p>':'<p class="card">Усі показники на цілі. Так тримати.</p>')}</section>
 
  <section class="blk"><div class="sec-h"><h2>Виконання плану</h2><span>${esc(p.period?.label||'')}</span></div>
  <div class="card">${[m.it,m.hs,m.care].map(x=>planRow(x,m)).join('')}
-  <div class="legend"><span><i style="background:var(--ok-f)"></i>темп виконано</span><span><i style="background:var(--near-f)"></i>≥ 85 % темпу</span><span><i style="background:var(--bad-f)"></i>нижче</span><span><i class="tick"></i>темп</span></div>
+  <div class="legend"><span><i style="background:var(--ok-f)"></i>${E?'план':'темп'} виконано</span><span><i style="background:var(--near-f)"></i>≥ 85 % ${E?'плану':'темпу'}</span><span><i style="background:var(--bad-f)"></i>нижче</span>${E?'':'<span><i class="tick"></i>темп</span>'}</div>
  </div></section>
 
  <section class="blk"><div class="sec-h"><h2>Частки</h2></div>
@@ -679,7 +724,7 @@ function todaySeller(m){
  </div></section>
 
  <section class="blk"><div class="sec-h"><h2>Досягнення за період</h2><span>${m.ach.length}</span></div>
- ${m.ach.length?`<div class="ach">${m.ach.map(a=>`<span>${check}${esc(a)}</span>`).join('')}</div>`:(ADM()?'<p class="card small">Поки немає. Найближчі показники в «Що підтягнути».</p>':'<p class="card small">Поки немає. Перше найближче в «Що підтягнути».</p>')}</section>
+ ${m.ach.length?`<div class="ach">${m.ach.map(a=>`<span>${check}${esc(a)}</span>`).join('')}</div>`:E?`<p class="card small">За ${E.name} немає.</p>`:(ADM()?'<p class="card small">Поки немає. Найближчі показники в «Що підтягнути».</p>':'<p class="card small">Поки немає. Перше найближче в «Що підтягнути».</p>')}</section>
  <p class="note">${cmpNote(p)} Потягніть екран вниз, щоб оновити.</p>
  </div>`;
 }
@@ -720,7 +765,7 @@ function teamView(){
  const shIt=ct>0?itF/ct*100:null,shHs=bt>0?hsF/bt*100:null;
  const stTxt={ok:'Випереджає темп',near:'Трохи нижче темпу',bad:'Відстає від темпу',none:'Темп невідомий'}[st];
  const fcT=tone(sum.fp);
- const allClosed=R.every(r=>r.m.closed);
+ const allClosed=R.every(r=>r.m.closed),E=R[0].m.end;
  const dirRow=(l,a)=>a.n?`<tr><td>${l}</td><td>${pc(a.p)}</td><td class="st-${tone(num(a.p)&&num(pace)&&pace>0?a.p/pace*100:null)}"><span class="chip">${num(a.p)&&num(pace)&&pace>0?pt(a.p/pace*100):'—'}</span></td><td class="c-${tone(a.fp)}">${pc(a.fp)}</td></tr>`:'';
  const store=`
   <div class="tm-tiles">
@@ -752,18 +797,55 @@ function teamView(){
   :'<p class="small">Усі продавці тримають темп ІТ + ХС.</p>';
  // --- Що змінилось за тиждень ---
  const since=p0.cmpDate?sinceWords(p0.cmpDate,p0.period?.end||''):'за тиждень';
- const ch=R.map(r=>{const m=r.m,d=num(m.sum.r)&&num(m.sum.prevRatio)?m.sum.r-m.sum.prevRatio:null,rk=m.p.rank||{},wi=m.p.wk?.share?.it;
+ const ch=R.map(r=>{const m=r.m,d=num(m.sum.rate)&&num(m.sum.prevRatio)?m.sum.rate-m.sum.prevRatio:null,rk=m.p.rank||{},wi=m.p.wk?.share?.it;
   const itPair=Array.isArray(wi)&&num(wi[0])&&num(wi[1])?wi:num(m.p.share?.it?.v)&&num(m.p.share?.it?.prev)?[m.p.share.it.prev,m.p.share.it.v]:null;
   const bits=[];
   if(num(rk.place)&&num(rk.prev)&&rk.place!==rk.prev)bits.push(`місце ${rk.prev} → ${rk.place}`);
   if(itPair)bits.push(`частка ІТ ${fmtv(itPair[0],2)} → ${fmtv(itPair[1],2,' %')}`);
   return {r,d,bits}}).filter(x=>num(x.d));
  const up=ch.filter(x=>x.d>=.5).sort((a,b)=>b.d-a.d),down=ch.filter(x=>x.d<=-.5).sort((a,b)=>a.d-b.d),flat=ch.length-up.length-down.length;
- const li=x=>{const m=x.r.m;return `<li data-seller="${x.r.i}" tabindex="0"><b>${esc(x.r.n)}</b><span class="v ${x.d>0?'up':'down'}">${x.d>0?ARR.up:ARR.down} ${pt(m.sum.prevRatio)} → ${pt(m.sum.r)}</span>${x.bits.length?`<span class="s">${x.bits.join(' · ')}</span>`:''}</li>`};
- const chHtml=!ch.length?'<p class="small">Порівняння з’явиться після наступної публікації: потрібні дві публікації з різними датами.</p>':`
+ const li=x=>{const m=x.r.m;return `<li data-seller="${x.r.i}" tabindex="0"><b>${esc(x.r.n)}</b><span class="v ${x.d>0?'up':'down'}">${x.d>0?ARR.up:ARR.down} ${pt(m.sum.prevRatio)} → ${pt(m.sum.rate)}</span>${x.bits.length?`<span class="s">${x.bits.join(' · ')}</span>`:''}</li>`};
+ const chHtml=!ch.length?E?`<p class="small">Даних для порівняння за ${E.name} немає.</p>`:'<p class="small">Порівняння з’явиться після наступної публікації: потрібні дві публікації з різними датами.</p>':`
   ${up.length?`<div class="tm-h up">Зросли</div><ul class="tm-ch">${up.slice(0,3).map(li).join('')}</ul>`:''}
   ${down.length?`<div class="tm-h down">Впали</div><ul class="tm-ch">${down.slice(0,3).map(li).join('')}</ul>`:''}
-  <p class="small">Праворуч темп ІТ + ХС: було → стало ${esc(since)}${p0.cmpDate?`, проти даних на ${esc(short(p0.cmpDate))}`:''}.${up.length>3||down.length>3?' Тут по троє з найбільшою зміною.':''} Усього зросли ${up.length}, впали ${down.length}${flat?`, майже без змін ${flat}`:''}.${p0.wk?` Частка ІТ: ${esc(p0.wk.cl.replace(/^Т/,'т'))} проти ${esc(p0.wk.bl.replace(/^Тиждень/,'тижня'))}.`:''}</p>`;
+  <p class="small">${E?`Праворуч темп ІТ + ХС за відпрацьованими годинами${p0.cmpDate?`: на ${esc(short(p0.cmpDate))} → на ${esc(short(p0.period.end))}`:''}.`:`Праворуч темп ІТ + ХС: було → стало ${esc(since)}${p0.cmpDate?`, проти даних на ${esc(short(p0.cmpDate))}`:''}.`}${up.length>3||down.length>3?' Тут по троє з найбільшою зміною.':''} Усього зросли ${up.length}, впали ${down.length}${flat?`, майже без змін ${flat}`:''}.${p0.wk?` Частка ІТ: ${esc(p0.wk.cl.replace(/^Т/,'т'))} проти ${esc(p0.wk.bl.replace(/^Тиждень/,'тижня'))}.`:''}</p>`;
+ // Завершений місяць: підсумок замість темпу й прогнозу.
+ if(E){
+  const sE=num(sum.p)?tone(sum.p):'none',known=inPlan+below,miss=a=>!num(a.p)?'—':a.rem>0?money(a.rem):'виконано',hr=m=>num(m.pace)?n0(m.pace):'—';
+  const rowE=(l,a)=>a.n?`<tr class="st-${tone(a.p)}"><td>${l}</td><td><span class="chip">${pc(under(a.p))}</span></td><td>${miss(a)}</td></tr>`:'';
+  const storeE=`${store.slice(0,store.indexOf('<table'))}<table class="wk tm-end"><colgroup><col><col class="n"><col class="m"></colgroup><thead><tr><th>Напрям</th><th>Виконано</th><th>Не вистачило</th></tr></thead><tbody>
+   ${rowE('ІТ Сервіси',it)}${rowE('Хеппі-сервіс',hs)}${rowE('COMFY Care',care)}
+  </tbody></table>
+  <p class="small">Разом по ${N} ${sellerGen(N)} з вашої публікації за ${E.name}.</p>`;
+  const tableE=`<table class="wk tm-tab"><colgroup><col><col class="n"><col class="w"><col class="n"><col class="n"></colgroup><thead><tr><th>Продавець</th><th>Год.<small>%</small></th><th>План<small>%</small></th><th>ІТ<small>%</small></th><th>ХС<small>%</small></th></tr></thead><tbody>
+  ${rows.map(r=>{const m=r.m,rk=m.p.rank||{};
+   return `<tr class="st-${tone(m.sum.r)}" data-seller="${r.i}" tabindex="0"><td title="${esc(r.full)}"><b>${esc(r.n)}</b>${num(rk.place)?`<small>місце ${rk.place}</small>`:''}</td><td>${hr(m)}</td><td><span class="chip">${n0(m.sum.p)}</span></td><td class="c-${shTone(m.p.share?.it?.v,g.it)}">${n1(m.p.share?.it?.v)}</td><td class="c-${shTone(m.p.share?.hs?.v,g.hs)}">${n1(m.p.share?.hs?.v)}</td></tr>`}).join('')}
+  </tbody><tfoot><tr><td>Разом</td><td>${n0(pace)}</td><td class="st-${sE}"><span class="chip">${n0(under(sum.p))}</span></td><td class="c-${shTone(shIt,g.it)}">${n1(shIt)}</td><td class="c-${shTone(shHs,g.hs)}">${n1(shHs)}</td></tr></tfoot></table>
+  <div class="legend"><span><i style="background:var(--ok-f)"></i>план виконано</span><span><i style="background:var(--near-f)"></i>≥ 85 % плану</span><span><i style="background:var(--bad-f)"></i>нижче</span></div>
+  <p class="small">План показує виконання плану ІТ + ХС за місяць, «Год.» показує, яку частину планових годин відпрацьовано. ІТ і ХС означають частки, колір показує, чи досягнуто цілі (${pct(g.it)} і ${pct(g.hs,1)}). Натисніть на продавця, щоб відкрити його показники.</p>`;
+  const lagE=lag.length?`<ol class="pri tm-lag">${lag.slice(0,3).map((r,k)=>{const m=r.m,x=m.sum;
+   return `<li class="st-${tone(x.r)}" data-seller="${r.i}" tabindex="0" title="${esc(r.full)}"><span class="no">${k+1}</span><span class="t">${esc(r.n)}</span><span class="a">−${money(x.rem)}<small>до плану</small></span><span class="d">Виконано <span class="nw">${pct(x.p)}</span> плану${num(m.pace)?`, відпрацьовано <span class="nw">${pct(m.pace)}</span> планових годин`:''}</span></li>`}).join('')}</ol>
+   ${lag.length>3?`<p class="small">Нижче плану ще ${lag.length-3} ${sellerWord(lag.length-3)}, їх видно в таблиці команди.</p>`:''}`
+   :`<p class="small">${known?'Усі продавці виконали план ІТ + ХС.':'Планів ІТ + ХС у даних немає.'}</p>`;
+  return `
+ <div class="lead hero"><div>
+  <p class="k"><span>План ІТ + ХС, ${N} ${sellerWord(N)}</span><span>За ${E.name}</span></p>
+  <div class="stat"><h1>${{ok:'План виконано',near:'План не виконано',bad:'План не виконано',none:'Плану немає'}[sE]}</h1>${mark(sE)}</div>
+  ${pillBar(under(sum.p),null,`Виконано ${pct(under(sum.p))}`)}
+  <p class="sumline">${money(sum.fact)} із ${money(sum.plan)}</p>
+  <p class="meta">${num(pace)?`Команда відпрацювала <span class="nw">${pct(pace)}</span> планових годин.${num(sr)&&Math.abs(pace-100)>=.5?` Темп за відпрацьованими годинами: <span class="nw">${pt(sr)}</span>.`:''}`:''}</p></div>
+  <div class="need two">
+   <div><span>Виконали план</span><strong>${known?`${inPlan} із ${known}`:'—'}</strong><span>${known?(known%10===1&&known%100!==11?'продавця':'продавців'):''}</span></div>
+   <div><span>${sum.rem>0||!num(sum.p)?'Не вистачило':'План місяця'}</span><strong class="c-${sE}">${!num(sum.p)?'—':sum.rem>0?money(sum.rem):'Виконано'}</strong><span>${sum.rem>0?'до плану ІТ + ХС':'ІТ + ХС'}</span></div>
+  </div>
+ </div>
+ <div class="sheet">
+ ${box('store','Магазин загалом',`<b class="c-${sE}">${pc(under(sum.p))}</b> плану<br>за ${E.name}`,storeE)}
+ ${box('team','Команда на одному екрані',`виконали <b class="c-ok">${inPlan}</b><br>не виконали <b class="c-bad">${below}</b>`,tableE)}
+ ${box('lag','Хто не виконав план',lag.length?`<b class="c-bad">${lag.length}</b> із ${known}`:known?'<b class="c-ok">усі виконали</b>':'немає даних',lagE)}
+ ${box('week','Що змінилось наприкінці місяця',ch.length?`<b class="up">${ARR.up} ${up.length}</b> &nbsp;<b class="down">${ARR.down} ${down.length}</b>`:'немає даних',chHtml)}
+ </div>`;
+ }
  return `
  <div class="lead hero"><div>
   <p class="k"><span>План ІТ + ХС, ${N} ${sellerWord(N)}</span><span>${esc(p0.period?.label||'')}</span></p>
@@ -815,9 +897,9 @@ function mdelta(b,c,t,dec){
  return `<span class="dlt ${r>0?'up':'down'}">${r>0?ARR.up:ARR.down} ${r>0?'+':'−'}${new Intl.NumberFormat('uk-UA',{minimumFractionDigits:1,maximumFractionDigits:1}).format(Math.abs(r))} %</span>`;
 }
 function monthView(m,modes){
- const M=m.p.dyn?.months,rows=(M?.rows||[]).filter(r=>num(r.b)||num(r.c));
+ const E=m.end,M=m.p.dyn?.months,rows=(M?.rows||[]).filter(r=>num(r.b)||num(r.c));
  const head=`<div class="lead"><h1>Місяць до місяця</h1><p class="k"><span>${ADM()?'ваші публікації':'публікації керівника'}</span></p>${modes}</div>`;
- if(!rows.length)return head+`<div class="sheet"><div class="card"><p class="small">Порівняння з минулим місяцем з’явиться, ${ADM()?'коли ви додасте в історію звіт за минулий місяць і опублікуєте дані знову':'коли керівник додасть в історію звіт за минулий місяць і опублікує дані знову'}.</p></div></div>`;
+ if(!rows.length)return head+`<div class="sheet"><div class="card"><p class="small">${E?`Порівняння з попереднім місяцем (${E.prev}) з’явиться, ${ADM()?`коли ви додасте в історію звіт за ${E.prev} і опублікуєте дані знову`:`коли керівник додасть в історію звіт за ${E.prev} і опублікує дані знову`}`:`Порівняння з минулим місяцем з’явиться, ${ADM()?'коли ви додасте в історію звіт за минулий місяць і опублікуєте дані знову':'коли керівник додасть в історію звіт за минулий місяць і опублікує дані знову'}`}.</p></div></div>`;
  const fv=(v,r)=>r.t==='pct'?fmtv(v,r.d,' %'):money(v);
  let g='',body='';
  for(const r of rows){
@@ -826,7 +908,7 @@ function monthView(m,modes){
   body+=`<tr><td>${esc(r.l)}${team}</td><td>${fv(r.b,r)}</td><td><b>${fv(r.c,r)}</b>${mdelta(r.b,r.c,r.t,r.d)}</td></tr>`;
  }
  return head+`<div class="sheet"><div class="card wide">
-  <p class="small" style="margin-bottom:6px">Було: <b>минулий місяць</b>. Стало: <b>${esc(M.cur)}</b>.</p>
+  <p class="small" style="margin-bottom:6px">Було: <b>${E?esc(M.base):'минулий місяць'}</b>. Стало: <b>${esc(M.cur)}</b>.</p>
   ${M.scaled?'<p class="small" style="margin-bottom:6px">Оборот цього місяця показано як прогноз на весь місяць, бо за минулий місяць є лише повний звіт. Частки й проникнення без змін.</p>':''}
   <table class="wk mm"><thead><tr><th>Показник</th><th>Було</th><th>Стало</th></tr></thead><tbody>${body}</tbody></table>
   <p class="small" style="margin-top:8px">Для часток і проникнення показано, як було і як стало. Для обороту показано, на скільки відсотків він змінився.</p></div></div>`;
@@ -936,7 +1018,7 @@ function about(m){
 function adminAbout(){
  const n=admin.sellers.length;
  return `<div class="card"><b>Що відкриває код керівника</b><p class="small">Цифри всіх ${n} ${n%10===1&&n%100!==11?'продавця':'продавців'} з останньої публікації, кожного окремо. Оберіть продавця на вкладці «Продавець», і вона, «Динаміка» та «Деталі» покажуть його показники так само, як їх бачить сам продавець. Темп, місце, частки й проникнення ті самі, що у звіті.</p></div>
- <div class="card"><b>Аналітика команди</b><p class="small">Вкладка «Магазин» показує чотири блоки: магазин загалом із прогнозом на кінець місяця, таблицю всієї команди, хто найбільше відстає від темпу і що змінилось за тиждень. Будь-який блок можна згорнути, застосунок це запам’ятає. Натисніть на ім’я, і відкриється вкладка «Продавець» із показниками цього продавця. «Динаміка» і «Деталі» показують продавця, обраного вгорі.</p></div>
+ <div class="card"><b>Аналітика команди</b><p class="small">Вкладка «Магазин» показує чотири блоки: ${cur?.end?'підсумок магазину за місяць, таблицю всієї команди, хто не виконав план і що змінилось наприкінці місяця':'магазин загалом із прогнозом на кінець місяця, таблицю всієї команди, хто найбільше відстає від темпу і що змінилось за тиждень'}. Будь-який блок можна згорнути, застосунок це запам’ятає. Натисніть на ім’я, і відкриється вкладка «Продавець» із показниками цього продавця. «Динаміка» і «Деталі» показують продавця, обраного вгорі.</p></div>
  <div class="card"><b>Код лише для вас</b><p class="small">З цим кодом видно імена й цифри всієї команди, тому не передавайте його продавцям і не надсилайте в спільні чати. Продавці входять своїми кодами й бачать тільки себе. Файл керівника зашифровано цим кодом, а сам код нікуди не надсилається.</p></div>
  <div class="card"><b>Якщо код потрапив до чужих рук</b><p class="small">У застосунку на комп’ютері відкрийте панель продавців і натисніть «Новий код» біля коду керівника, а потім опублікуйте дані знову. Старий код перестане працювати.</p></div>`;
 }
@@ -1023,6 +1105,8 @@ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const v=no
  if(await openCode(v))store.set(v)});
 document.querySelectorAll('#demoBox [data-demo]').forEach(b=>b.addEventListener('click',()=>{show(demoPayload(+b.dataset.demo),false);curCode=null}));
 $('demoAdminBtn').addEventListener('click',()=>{show(demoAdmin(),false);curCode=null});
+$('demoEndBtn').addEventListener('click',()=>{show(demoEnd(demoPayload(2),.94),false);curCode=null});
+$('demoAdminEndBtn').addEventListener('click',()=>{show(demoAdminEnd(),false);curCode=null});
 $('adminPick').addEventListener('change',e=>{if(!admin)return;const x=admin.sellers[+e.target.value];if(!x)return;adminPick.set(x.n);dynKey=null;dynChosen=false;show(x.p,adminOffline,true);toSeller()});
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)});
 document.addEventListener('click',e=>{
